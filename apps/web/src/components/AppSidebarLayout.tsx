@@ -40,6 +40,8 @@ import {
   usePanelNavigationSuppression,
 } from "../panelAnimations";
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
+import { DorBridge } from "../dor/DorBridge";
+import { isDorSidebar, isDorThread } from "../dor/dorMode";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 import ThreadSidebar from "./Sidebar";
@@ -422,11 +424,13 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
 
 export function AppSidebarLayout({
   children,
-  showSidebar = true,
+  showSidebar: showSidebarProp = true,
 }: {
   children: ReactNode;
   showSidebar?: boolean;
 }) {
+  // A Dor thread pane shows no thread list; the Dor sidebar is nothing but one.
+  const showSidebar = showSidebarProp && !isDorThread;
   const gt = useGT();
   const sidebarArea = workspaceAreaProps("sidebar", 0, gt`Threads`);
   const [sidebarRouteReveal] = useState<SidebarRouteReveal>(() => ({
@@ -483,7 +487,20 @@ export function AppSidebarLayout({
         storageKey="chat_thread_sidebar_open"
         style={sidebarProviderStyle}
       >
-        {showSidebar ? (
+        <DorBridge />
+        {isDorSidebar ? (
+          <Sidebar
+            side="left"
+            collapsible="none"
+            data-app-sidebar=""
+            {...sidebarArea}
+            role="navigation"
+            aria-label={gt`Threads`}
+            className="h-dvh w-full"
+          >
+            <ThreadSidebar routeReveal={sidebarRouteReveal} />
+          </Sidebar>
+        ) : showSidebar ? (
           <>
             <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
             <Sidebar
@@ -510,7 +527,7 @@ export function AppSidebarLayout({
             </Sidebar>
           </>
         ) : null}
-        {children}
+        {isDorSidebar ? null : children}
         <BackgroundThreadAnnouncer />
         <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar} />

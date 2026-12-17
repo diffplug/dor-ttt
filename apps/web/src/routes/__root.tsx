@@ -18,6 +18,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
 import { AppSidebarLayout } from "../components/AppSidebarLayout";
+import { dorMode } from "../dor/dorMode";
 import { CommandPalette } from "../components/CommandPalette";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
@@ -256,7 +257,10 @@ function RootRouteBranch() {
         >
           {appHosts}
           {primaryEnvironmentAuthenticated ? (
-            <EventRouter skipInitialBootstrapNavigation={returningFromWelcome} />
+            // A Dor pane shows what it was opened for, never the server's bootstrap thread.
+            <EventRouter
+              skipInitialBootstrapNavigation={returningFromWelcome || dorMode !== null}
+            />
           ) : null}
           {appShell}
         </FirstRunGate>

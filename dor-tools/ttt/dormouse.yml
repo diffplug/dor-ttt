@@ -1,0 +1,17 @@
+# T3 Code as Dor Tools. Import them into your user file (~/.config/dormouse/dormouse.yml):
+#
+#   tools:
+#     ttt: { from: /absolute/path/to/dor-ttt/dor-tools/ttt }
+#     ttt-thread: { from: /absolute/path/to/dor-ttt/dor-tools/ttt }
+
+tools:
+  # T3 Code's thread list. Pin its workspace as the sidebar; a thread you pick opens in a
+  # ttt-thread pane in the workspace that fits it.
+  ttt:
+    run: [node, $HERE/bin/ttt.mjs, sidebar]
+    prespawn_dedupe: [ttt-sidebar, $HERE]
+
+  # One T3 Code thread. No arguments starts a new thread in the most recent project;
+  # `<environment> <thread>` opens that thread.
+  ttt-thread:
+    run: [node, $HERE/bin/ttt.mjs, pane, $ARGS]

@@ -1,3 +1,5 @@
+// First: in dor mode, routes the app's own requests through the Tool's capability prefix.
+import "./dor/installDorNetwork";
 import "./i18n/initializeI18n";
 import React from "react";
 import ReactDOM from "react-dom/client";
