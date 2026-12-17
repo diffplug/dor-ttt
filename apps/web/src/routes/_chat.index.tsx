@@ -21,6 +21,7 @@ import {
   useVisibleThreadShells,
 } from "../state/entities";
 import { useEnvironments } from "../state/environments";
+import { hasDorNewThreadParam } from "../dor/DorBridge";
 
 function ChatIndexRouteView() {
   const { authGateState } = Route.useRouteContext();
@@ -30,6 +31,8 @@ function ChatIndexRouteView() {
     if (!isReady) return null;
     if (environments.length === 0) return <HostedEmptyState />;
   }
+  // DorBridge starts the draft this Dor pane was opened for, in the project it names.
+  if (hasDorNewThreadParam()) return null;
 
   return <IndexDraftLanding />;
 }
