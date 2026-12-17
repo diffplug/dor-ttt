@@ -23,8 +23,7 @@ that holds its project.
 ## Install
 
 ```sh
-git clone https://github.com/diffplug/dor-ttt && cd dor-ttt
-git switch dor-tools
+git clone https://github.com/diffplug/dor-ttt && cd dor-ttt   # the newest upstream-<tag> branch
 pnpm install && (cd apps/web && pnpm run build)
 ```
 
@@ -77,31 +76,40 @@ last showed.
 
 ## Keeping up with T3 Code
 
-**Current base: `v0.1.16`.**
+Each stable T3 Code release gets its own branch here, named `upstream-<tag>`, such as
+`upstream-v0.1.16`. Stable means the release GitHub marks Latest on
+[pingdotgg/t3code releases](https://github.com/pingdotgg/t3code/releases), not nightlies and not
+`main`. Each branch is T3's release tag plus our patchset. The default branch is the newest one.
+`main` stays a plain mirror of upstream.
 
-`dor-tools` is a small patchset that we rebase onto each new stable T3 Code release: the one
-GitHub marks Latest on [pingdotgg/t3code releases](https://github.com/pingdotgg/t3code/releases).
-Not nightlies, and not `main`. Use the stable T3 Code desktop app with it. The web app built from
-this branch talks to the T3 server you have installed, so the two should be the same release.
+Use the branch that matches your T3 Code desktop app. The web app built from it talks to the T3
+server you have installed, so the two should be the same release.
 
-The patchset stays small so these rebases stay easy. New code goes in `apps/web/src/dor/` and
-`dor-tools/`. T3's own files get one-line hooks at most; today those are `main.tsx`,
-`appInit.tsx`, `AppSidebarLayout.tsx`, `routes/__root.tsx` and `routes/_chat.index.tsx`.
+The patchset stays small so moving it to a new release stays easy. New code goes in
+`apps/web/src/dor/` and `dor-tools/`. T3's own files get one-line hooks at most; today those are
+`main.tsx`, `appInit.tsx`, `AppSidebarLayout.tsx`, `routes/__root.tsx` and
+`routes/_chat.index.tsx`. Merge PRs by rebase or squash, so each branch stays the tag plus
+plain commits.
 
-To move to a new release:
+When a new stable release comes out:
 
 ```sh
-git fetch upstream --tags
-new=$(gh release view --repo pingdotgg/t3code --json tagName -q .tagName)  # latest stable
-git rebase --onto "$new" v0.1.16 dor-tools   # v0.1.16 = the current base above
+git fetch upstream --tags && git fetch origin
+old=v0.1.16                                                               # the current newest line
+new=$(gh release view --repo pingdotgg/t3code --json tagName -q .tagName) # latest stable
+git push origin "$new^{commit}:refs/heads/upstream-$new"                  # the new line, at the tag
+git switch -c "move-to-$new" "origin/upstream-$old"
+git rebase --onto "$new" "$old"                                           # replay our patchset
 pnpm install && (cd apps/web && pnpm run build)
 node --test dor-tools/ttt/test/ && vp run check:changed
-git push --force-with-lease origin dor-tools && git tag "dor-$new" && git push origin "dor-$new"
+git push -u origin "move-to-$new"
+gh pr create --repo diffplug/dor-ttt --base "upstream-$new" --head "move-to-$new"
 ```
 
-Then update **Current base** above. Before pushing, try it in Dormouse against a dev server
-(see Development): open a thread from the sidebar, start one, and continue it. T3 internals this
-code depends on, and that a release may change:
+After merging, make `upstream-$new` the default branch
+(`gh repo edit diffplug/dor-ttt --default-branch upstream-$new`). Before merging, try it in
+Dormouse against a dev server (see Development): open a thread from the sidebar, start one, and
+continue it. T3 internals this code depends on, and that a release may change:
 
 - the router's routes
 - the composer draft store
