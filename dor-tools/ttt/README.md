@@ -75,6 +75,42 @@ last showed.
 - Desktop-only features of T3 Code (Electron window actions, the in-app browser) are not available.
 - Pane state (current thread, title) is only reported while the pane's page is running.
 
+## Keeping up with T3 Code
+
+**Current base: `v0.1.16`.**
+
+`dor-tools` is a small patchset that we rebase onto each new stable T3 Code release: the one
+GitHub marks Latest on [pingdotgg/t3code releases](https://github.com/pingdotgg/t3code/releases).
+Not nightlies, and not `main`. Use the stable T3 Code desktop app with it. The web app built from
+this branch talks to the T3 server you have installed, so the two should be the same release.
+
+The patchset stays small so these rebases stay easy. New code goes in `apps/web/src/dor/` and
+`dor-tools/`. T3's own files get one-line hooks at most; today those are `main.tsx`,
+`appInit.tsx`, `AppSidebarLayout.tsx`, `routes/__root.tsx` and `routes/_chat.index.tsx`.
+
+To move to a new release:
+
+```sh
+git fetch upstream --tags
+new=$(gh release view --repo pingdotgg/t3code --json tagName -q .tagName)  # latest stable
+git rebase --onto "$new" v0.1.16 dor-tools   # v0.1.16 = the current base above
+pnpm install && (cd apps/web && pnpm run build)
+node --test dor-tools/ttt/test/ && vp run check:changed
+git push --force-with-lease origin dor-tools && git tag "dor-$new" && git push origin "dor-$new"
+```
+
+Then update **Current base** above. Before pushing, try it in Dormouse against a dev server
+(see Development): open a thread from the sidebar, start one, and continue it. T3 internals this
+code depends on, and that a release may change:
+
+- the router's routes
+- the composer draft store
+- `createNewThreadHandler`
+- `state/entities`
+- `EventRouter`'s bootstrap navigation
+- `t3 auth session issue`/`revoke`
+- `server-runtime.json`
+
 ## Development
 
 `node --test dor-tools/ttt/test/` runs the unit tests. To work against a dev T3 server rather than
