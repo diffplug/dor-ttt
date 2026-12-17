@@ -29,6 +29,7 @@ import {
   usePrimaryEnvironment,
 } from "../state/environments";
 import { expectsPrimaryEnvironment, useEnvironmentShellHasSnapshot } from "../state/shell";
+import { hasDorNewThreadParam } from "../dor/DorBridge";
 
 const PRIMARY_STARTUP_TIMEOUT_MS = 5_000;
 
@@ -40,6 +41,8 @@ function ChatIndexRouteView() {
     if (!isReady) return null;
     if (environments.length === 0) return <HostedEmptyState />;
   }
+  // DorBridge starts the draft this Dor pane was opened for, in the project it names.
+  if (hasDorNewThreadParam()) return null;
 
   return <IndexDraftLanding />;
 }

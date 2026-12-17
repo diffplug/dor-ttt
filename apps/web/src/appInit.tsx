@@ -63,6 +63,8 @@ import {
 import { isLocalEnvironmentDisabled } from "./localEnvironment";
 import { startProviderAuthDelivery } from "./providerAuthDelivery";
 import { getRouter, type AppRouter } from "./router";
+import { createDorBrowserHistory } from "./dor/dorHistory";
+import { dorMode } from "./dor/dorMode";
 import { useThreadPopoutStore } from "./threadPopoutStore";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { environmentProjects } from "./state/projects";
@@ -287,7 +289,13 @@ export function startAppServices(): AppRouter {
   startProviderAuthDelivery();
 
   // Electron loads the app from a file-backed shell, so hash history avoids path resolution issues.
-  const router = getRouter(isElectron ? createHashHistory() : createBrowserHistory());
+  const router = getRouter(
+    isElectron
+      ? createHashHistory()
+      : dorMode
+        ? createDorBrowserHistory(dorMode)
+        : createBrowserHistory(),
+  );
 
   if (isElectron) {
     syncDocumentElectronPlatformClasses(navigator.platform);
