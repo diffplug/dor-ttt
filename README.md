@@ -45,6 +45,8 @@ Builds are kept in `~/.cache/dor-ttt`. You can delete that folder whenever no `t
 
 **`releases.json` maps each T3 Code version to the one commit the launcher may run for it.** The launcher never runs a branch's newest commit, because pushing to a branch is not a review. A commit goes live when a pull request adding it to `releases.json` is merged here. That includes a change to the patches of a version already listed.
 
+Moving the patches to a new T3 Code release is described in [`.claude/skills/rebase-upstream/SKILL.md`](.claude/skills/rebase-upstream/SKILL.md).
+
 ## Development
 
 `npm test` runs the launcher's tests. To try a change to the patches, build the web app in a checkout of an `upstream-v*` branch and start the Tool with `TTT_CHECKOUT` set to that checkout's path. It then runs that build and ignores `releases.json`.
