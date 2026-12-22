@@ -1,0 +1,20 @@
+bot_name: dormouse-bot
+merge: restricted
+
+# The bot's jobs start with only Node.js and npm. T3 Code pins a Node.js 26 release and its own
+# pnpm; any pnpm fetches the one a checkout names.
+setup:
+  - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    with:
+      node-version: 26
+  - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    with:
+      version: 12.26.0
+
+workflows:
+  weekly:
+    # After the Sunday 15:00 UTC reset of the org's weekly Claude quota.
+    cron: "17 15 * * 0"
+  ci-failures:
+    watched_workflows:
+      - CI
