@@ -10,6 +10,9 @@ setup:
   - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
     with:
       version: 12.26.0
+  # tend reads the default branch from origin/HEAD, which a CI checkout lacks, and would regenerate
+  # its workflows for `main`. Remove once https://github.com/max-sixty/tend/issues/1889 is fixed.
+  - run: git remote set-head origin launcher
 
 workflows:
   weekly:
