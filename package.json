@@ -1,0 +1,13 @@
+{
+  "name": "dor-ttt",
+  "private": true,
+  "description": "Runs the build of T3 Code's web UI that matches the T3 Code you have running, as Dor Tools.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

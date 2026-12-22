@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+// Runs the approved build that matches the T3 Code you have running (see ../README.md).
+// Its arguments are the build's own: `sidebar`, or `pane [...]`.
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { ensureBuild, findBuilt } from "../lib/install.mjs";
+import { parseReleases, pickRelease, runningT3 } from "../lib/releases.mjs";
+
+async function waitForT3() {
+  for (let announced = false; ; announced = true) {
+    const running = await runningT3();
+    if (running) return running;
+    if (!announced) console.log("Waiting for T3 Code to start.");
+    await new Promise((done) => setTimeout(done, 3_000));
+  }
+}
+
+async function chooseFolder() {
+  // A working copy of an upstream-v* branch, built by hand, for changing the patches.
+  if (process.env.TTT_CHECKOUT) return path.resolve(process.env.TTT_CHECKOUT);
+
+  const releases = parseReleases(
+    JSON.parse(await fs.readFile(new URL("../releases.json", import.meta.url), "utf8")),
+  );
+  const { version: running } = await waitForT3();
+  const release = pickRelease(releases, running);
+  if (running !== release.version) {
+    console.log(
+      `T3 Code ${running ?? "(unknown version)"} is running, and dor-ttt has no build for it yet. ` +
+        `Using ${release.version}, so some things may not work.`,
+    );
+  }
+  try {
+    return await ensureBuild(release);
+  } catch (error) {
+    const fallback = await findBuilt(releases);
+    if (!fallback) throw error;
+    console.error(`Could not build ${release.version}: ${error.message}`);
+    console.log(`Using ${fallback.release.version}, which is already built.`);
+    return fallback.folder;
+  }
+}
+
+// The build's scripts are third-party code, so they never see the key that speaks for this pane.
+const toolKey = process.env.DOR_TOOL_KEY;
+delete process.env.DOR_TOOL_KEY;
+
+try {
+  const entry = path.join(await chooseFolder(), "dor-tools", "ttt", "bin", "ttt.mjs");
+  await fs.access(entry);
+  if (toolKey !== undefined) process.env.DOR_TOOL_KEY = toolKey;
+  // In this process, so signals, the terminal, and the pid all belong to the Tool itself.
+  await import(pathToFileURL(entry).href);
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}
