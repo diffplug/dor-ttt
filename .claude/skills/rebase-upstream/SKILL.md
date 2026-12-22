@@ -81,4 +81,4 @@ Without a browser, say in the pull request that nobody has looked at the pages. 
    - what was checked and what was not
    - a list for the maintainer to try in Dormouse: open a thread from the sidebar, start one, and continue it
 
-**If the branch changes after the pull request opens, update `releases.json` to match.** The launcher runs the commit listed there, never the branch.
+**Change a pushed `upstream-v*` branch only by adding commits, and then update `releases.json` to match.** Rewriting it could delete a commit the launcher still needs. The launcher runs the commit listed there, never the branch.
