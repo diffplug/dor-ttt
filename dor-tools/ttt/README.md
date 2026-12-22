@@ -22,27 +22,8 @@ that holds its project.
 
 ## Install
 
-```sh
-git clone https://github.com/diffplug/dor-ttt && cd dor-ttt
-git switch dor-tools
-pnpm install && (cd apps/web && pnpm run build)
-```
-
-Then import both Tools in your user file, `~/.config/dormouse/dormouse.yml`, with an absolute path:
-
-```yaml
-tools:
-  ttt:
-    from: /absolute/path/to/dor-ttt/dor-tools/ttt
-  ttt-thread:
-    from: /absolute/path/to/dor-ttt/dor-tools/ttt
-```
-
-Open `ttt` with `dor tool --global ttt` and pin its Workspace as the sidebar.
-`ttt-thread` with no arguments starts a new thread in the most recent project.
-`ttt-thread <environment-id> <thread-id>` opens that thread.
-
-It needs T3 Code running (desktop app or `t3`) and the `t3` command on your `PATH`.
+Install from this repository's default branch, `launcher`: its README has the steps. The launcher
+builds the commit approved for the T3 Code release you run and starts `bin/ttt.mjs` from it.
 
 ## How it works
 
@@ -75,8 +56,30 @@ last showed.
 - Desktop-only features of T3 Code (Electron window actions, the in-app browser) are not available.
 - Pane state (current thread, title) is only reported while the pane's page is running.
 
+## Keeping up with T3 Code
+
+Each stable T3 Code release gets its own branch, `upstream-<tag>`: T3's release tag plus this
+patchset, as plain commits. The web app talks to the T3 server you have installed, so the two
+should be the same release. The `launcher` branch says how the patchset moves to a new release, in
+`.claude/skills/rebase-upstream/SKILL.md`, and which commit runs for each one, in `releases.json`.
+
+The patchset stays small so that moving it stays easy. New code goes in `apps/web/src/dor/` and
+`dor-tools/`. T3's own files get small hooks at most; today those are `main.tsx`, `appInit.tsx`,
+`AppSidebarLayout.tsx`, `routes/__root.tsx` and `routes/_chat.index.tsx`.
+
+T3 internals this code depends on, and that a release may change:
+
+- the router's routes
+- the composer draft store
+- `createNewThreadHandler`
+- `state/entities`
+- `EventRouter`'s bootstrap navigation
+- `t3 auth session issue`/`revoke`
+- `server-runtime.json`
+
 ## Development
 
 `node --test dor-tools/ttt/test/` runs the unit tests. To work against a dev T3 server rather than
 your real one, set `TTT_T3_BIN` (a `t3` that points at it), `TTT_T3_STATE_DIR` (its `userdata`),
-`TTT_REGISTRY_DIR`, and `TTT_THREAD_TOOL` (the name of a `ttt-thread` declared for it).
+`TTT_REGISTRY_DIR`, and `TTT_THREAD_TOOL` (the name of a `ttt-thread` declared for it). To run a
+checkout through the launcher, build its web app and set `TTT_CHECKOUT` to its path.
