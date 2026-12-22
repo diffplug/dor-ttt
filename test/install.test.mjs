@@ -45,9 +45,11 @@ test("a failed build leaves nothing behind, and the next launch tries again", as
 test("a build whose pane was killed does not block the next one", async (t) => {
   const { root, options } = await setup(t);
   await fs.writeFile(path.join(root, `${release.commit}.lock`), String(2 ** 30));
+  await fs.mkdir(path.join(root, `${release.commit}.${2 ** 30}-x1`, "output", "half"), { recursive: true });
   await fs.mkdir(path.join(root, `${release.commit}.tmp`, "output", "half"), { recursive: true });
   const folder = await ensureBuild(release, options);
   assert.deepEqual(await fs.readdir(folder), ["done"]);
+  assert.deepEqual(await fs.readdir(root), [release.commit]);
 });
 
 test("the fallback is the newest build on disk", async (t) => {
@@ -56,4 +58,20 @@ test("the fallback is the newest build on disk", async (t) => {
   assert.equal(await findBuilt([newer, release], root), null);
   await ensureBuild(release, options);
   assert.equal((await findBuilt([newer, release], root)).release, release);
+});
+
+test("a pane that broke the lock while another built does not wreck that build", async (t) => {
+  // Two launchers can both judge a dead pane's lock stale. The second then removes the lock the
+  // first just took and builds alongside it. Simulate that second launcher mid-build.
+  const { root, options } = await setup(t);
+  const lock = path.join(root, `${release.commit}.lock`);
+  const build = async ({ commit, source, output }) => {
+    await fs.rm(lock);
+    await ensureBuild(release, options);
+    await options.build({ commit, source, output });
+  };
+  const folder = await ensureBuild(release, { ...options, build });
+  assert.equal(folder, path.join(root, release.commit));
+  assert.deepEqual(await fs.readdir(folder), ["done"]);
+  assert.deepEqual(await fs.readdir(root), [release.commit]);
 });
