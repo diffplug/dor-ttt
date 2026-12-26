@@ -11,7 +11,7 @@ Project-specific guidance for tend workflows. Add to it as needed; tend workflow
 
 When that pull request gets review comments, or T3 Code releases again before it merges, continue it by the same skill.
 
-The runner has Google Chrome for looking at the pages, for example through `playwright-core` with `channel: "chrome"`.
+To look at the pages in CI, use Chrome's headless shell. The installed Google Chrome aborts at startup in the agent's sandbox, which refuses the Unix socket Chrome opens first. Fetch the shell with `NODE_USE_ENV_PROXY=1 npx -y @puppeteer/browsers install chrome-headless-shell@stable --path "$TMPDIR/browsers"`, which prints its path, and launch it from `playwright-core` with `executablePath` set to that path and `args: ["--no-sandbox"]`.
 
 ## What to leave alone
 
