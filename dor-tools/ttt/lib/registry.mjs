@@ -20,9 +20,11 @@ function sessionsDir() {
 export async function recordSession(sessionId) {
   const dir = sessionsDir();
   await NodeFSP.mkdir(dir, { recursive: true, mode: 0o700 });
-  await NodeFSP.writeFile(NodePath.join(dir, encodeURIComponent(sessionId)), String(process.pid), {
-    mode: 0o600,
-  });
+  // Renamed into place, so `orphanedSessions` never reads an entry that is not written yet.
+  const file = NodePath.join(dir, encodeURIComponent(sessionId));
+  const temp = `${file}.${process.pid}.tmp`;
+  await NodeFSP.writeFile(temp, String(process.pid), { mode: 0o600 });
+  await NodeFSP.rename(temp, file);
 }
 
 export async function forgetSession(sessionId) {
@@ -39,6 +41,7 @@ export async function orphanedSessions() {
   }
   const orphans = [];
   for (const name of names) {
+    if (name.endsWith(".tmp")) continue;
     const pid = Number(
       await NodeFSP.readFile(NodePath.join(sessionsDir(), name), "utf8").catch(() => ""),
     );
