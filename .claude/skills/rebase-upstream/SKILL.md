@@ -21,8 +21,10 @@ Stop when `releases.json` has `$new`, or when an open pull request adds it. Only
 Work in a checkout of its own, outside this branch. The repository is large, so fetch only what the rebase needs:
 
 ```sh
-git remote add upstream https://github.com/pingdotgg/t3code.git 2>/dev/null || true
-git fetch --no-tags --filter=blob:none upstream "refs/tags/${old}:refs/tags/${old}" "refs/tags/${new}:refs/tags/${new}"
+# Not `upstream`: gh treats a remote by that name as the default repository, so every later
+# `gh pr` or `gh issue` command would act on pingdotgg/t3code.
+git remote add t3code https://github.com/pingdotgg/t3code.git 2>/dev/null || true
+git fetch --no-tags --filter=blob:none t3code "refs/tags/${old}:refs/tags/${old}" "refs/tags/${new}:refs/tags/${new}"
 git fetch --no-tags --filter=blob:none origin "$(node -p 'Object.values(require("./releases.json"))[0]')"
 git worktree add -b "upstream-$new" "../dor-ttt-$new" FETCH_HEAD
 cd "../dor-ttt-$new" && git rebase --onto "$new" "$old"
@@ -54,6 +56,7 @@ Then run both Tools against a T3 server of the new version with a data folder of
 ```sh
 tmp=$(mktemp -d) && mkdir "$tmp/demo" && git -C "$tmp/demo" init -q
 npm install --prefix "$tmp/t3" "t3@${new#v}"
+export NODE_USE_ENV_PROXY=1                             # in CI, so `t3` can download its executable
 export TTT_T3_BIN="$tmp/t3/node_modules/.bin/t3" TTT_T3_ARGS="--base-dir $tmp/home" TTT_T3_STATE_DIR="$tmp/home/userdata"
 export TTT_REGISTRY_DIR="$tmp/registry/panes" TTT_CHECKOUT="$PWD"
 "$TTT_T3_BIN" serve --base-dir "$tmp/home" --port 3999 --host 127.0.0.1     # leave it running
