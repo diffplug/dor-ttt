@@ -1,4 +1,4 @@
-// What each `ttt-thread` pane shows, by Dormouse surface id, so the sidebar can find a thread
+// What each `ttt` pane shows, by Dormouse surface id, so the sidebar can find a thread
 // that is already open and steer an open pane to another thread. Each entry holds that pane's
 // capability, so the directory is private to the user.
 import * as NodeFSP from "node:fs/promises";

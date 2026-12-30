@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // T3 Code as Dor Tools (see ../README.md): `sidebar` is the thread list, `pane` one thread.
-// `pane` takes nothing (a new thread), `<environment> <thread>`, `path <path>`, or
+// `pane` takes nothing or a folder (a new thread for the working directory, or that folder),
+// `<environment> <thread>`, `path <path>`, or
 // `new <environment> <project> [--worktree <path>] [--branch <name>] [--env-mode local|worktree]`.
+import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
+import { describeFolder } from "../lib/folder.mjs";
 import { announceDehydrate, announceServe, dor, inDormouse, surfaceId } from "../lib/host.mjs";
 import { createOpener, threadPath } from "../lib/open.mjs";
 import { readEntry, writeEntry } from "../lib/registry.mjs";
@@ -15,12 +18,12 @@ const here = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
 const distDir = NodePath.resolve(
   process.env.TTT_WEB_DIST || NodePath.resolve(here, "../../../apps/web/dist"),
 );
-const threadTool = process.env.TTT_THREAD_TOOL || "ttt-thread";
+const threadTool = process.env.TTT_THREAD_TOOL || "ttt";
 
 function usage(message) {
   if (message) console.error(message);
   console.error(
-    "usage: ttt.mjs sidebar | ttt.mjs pane [<environment> <thread> | new <environment> <project> [options] | path <path>]",
+    "usage: ttt.mjs sidebar | ttt.mjs pane [<folder> | <environment> <thread> | new <environment> <project> [options] | path <path>]",
   );
   process.exit(2);
 }
@@ -41,8 +44,7 @@ function parseNew(args) {
 }
 
 /** The page a pane opens first for its arguments. */
-function launchRoute(args) {
-  if (args.length === 0) return "/";
+async function launchRoute(args) {
   if (args[0] === "new")
     return `/?dornew=${encodeURIComponent(JSON.stringify(parseNew(args.slice(1))))}`;
   if (args[0] === "path") {
@@ -51,7 +53,10 @@ function launchRoute(args) {
     return path;
   }
   if (args.length === 2) return threadPath(args[0], args[1]);
-  return usage();
+  if (args.length > 2) return usage();
+  const cwd = NodePath.resolve(args[0] ?? ".");
+  if (!(await NodeFSP.stat(cwd).catch(() => null))?.isDirectory()) usage(`${cwd} is not a folder.`);
+  return `/?dorfolder=${encodeURIComponent(JSON.stringify(await describeFolder(cwd)))}`;
 }
 
 function describe(request) {
@@ -81,7 +86,7 @@ async function main() {
   if (kind === "sidebar" && args.length > 0) usage("sidebar takes no arguments.");
 
   // Arguments are checked before a session is borrowed, so a bad launch leaves none behind.
-  const launchPath = kind === "thread" ? launchRoute(args) : "/";
+  const launchPath = kind === "thread" ? await launchRoute(args) : "/";
 
   const t3 = createT3Link(
     kind === "sidebar" ? "Dormouse sidebar (dor-ttt)" : "Dormouse thread pane (dor-ttt)",
@@ -92,11 +97,7 @@ async function main() {
   // A pane restored with the arguments it was launched with resumes the thread it last showed.
   let route = launchPath;
   const previous = kind === "thread" && surfaceId ? await readEntry(surfaceId) : null;
-  if (
-    previous?.path &&
-    JSON.stringify(previous.launchArgs) === JSON.stringify(args) &&
-    !previous.path.startsWith("/draft/")
-  ) {
+  if (previous?.threadId && JSON.stringify(previous.launchArgs) === JSON.stringify(args)) {
     route = previous.path;
   }
 

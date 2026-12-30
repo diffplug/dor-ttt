@@ -10,7 +10,7 @@ export function threadPath(environmentId, threadId) {
   return `/${encodeURIComponent(environmentId)}/${encodeURIComponent(threadId)}`;
 }
 
-/** The `ttt-thread` arguments that open a request in a new pane. */
+/** The `ttt` arguments that open a request in a new pane. */
 export function paneArgs(request) {
   switch (request.kind) {
     case "thread":
