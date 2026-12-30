@@ -2,16 +2,16 @@
 #
 #   tools:
 #     ttt: { from: /absolute/path/to/dor-ttt }
-#     ttt-thread: { from: /absolute/path/to/dor-ttt }
+#     ttt-threads: { from: /absolute/path/to/dor-ttt }
 
 tools:
-  # T3 Code's thread list. Pin its workspace as the sidebar; a thread you pick opens in a
-  # ttt-thread pane in the workspace that fits it.
+  # One T3 Code thread. No arguments starts a new thread for the folder you ran it in, and a
+  # folder argument for that folder; `<environment> <thread>` opens that thread.
   ttt:
+    run: [node, $HERE/bin/launch.mjs, pane, $ARGS]
+
+  # T3 Code's thread list. Pin its workspace as the sidebar; a thread you pick opens in a
+  # ttt pane in the workspace that fits it.
+  ttt-threads:
     run: [node, $HERE/bin/launch.mjs, sidebar]
     prespawn_dedupe: [ttt-sidebar, $HERE]
-
-  # One T3 Code thread. No arguments starts a new thread in the most recent project;
-  # `<environment> <thread>` opens that thread.
-  ttt-thread:
-    run: [node, $HERE/bin/launch.mjs, pane, $ARGS]

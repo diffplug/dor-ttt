@@ -4,8 +4,8 @@
 
 Unofficial. Not affiliated with T3 Tools, Inc. This repository splits [T3 Code](https://github.com/pingdotgg/t3code)'s own web UI into two [Dormouse](https://dormouse.sh) Tools, for use with a T3 Code server you already run:
 
-- **`ttt`**: the thread list, alone. Pin its Workspace as Dormouse's sidebar.
-- **`ttt-thread`**: one thread, without the list. Picking a thread in `ttt` opens it here.
+- **`ttt`**: one thread, without the list. `dor ttt` starts a new thread for the folder you run it in, or `dor ttt <folder>` for that folder.
+- **`ttt-threads`**: the thread list, alone. Pin its Workspace as Dormouse's sidebar. Picking a thread opens it in a `ttt` pane.
 
 ## Install
 
@@ -21,11 +21,11 @@ Then import both Tools in your user file, `~/.config/dormouse/dormouse.yml`, wit
 tools:
   ttt:
     from: /absolute/path/to/dor-ttt
-  ttt-thread:
+  ttt-threads:
     from: /absolute/path/to/dor-ttt
 ```
 
-Open `ttt` with `dor tool --global ttt` and pin its Workspace as the sidebar. `git pull` in the clone brings support for newer T3 Code releases.
+Open `ttt-threads` with `dor tool --global ttt-threads` and pin its Workspace as the sidebar. `git pull` in the clone brings support for newer T3 Code releases.
 
 ## Which version runs
 

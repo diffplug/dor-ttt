@@ -43,6 +43,9 @@ async function chooseFolder() {
   }
 }
 
+// Builds made before `ttt-thread` was renamed `ttt` open threads in a Tool of the old name.
+process.env.TTT_THREAD_TOOL ??= "ttt";
+
 // The build's scripts are third-party code, so they never see the key that speaks for this pane.
 const toolKey = process.env.DOR_TOOL_KEY;
 delete process.env.DOR_TOOL_KEY;
