@@ -45,13 +45,6 @@ function parseNew(args) {
 
 /** The page a pane opens first for its arguments. */
 async function launchRoute(args) {
-  if (args.length <= 1 && args[0] !== "new" && args[0] !== "path") {
-    const cwd = NodePath.resolve(args[0] ?? ".");
-    if (!(await NodeFSP.stat(cwd).catch(() => null))?.isDirectory())
-      usage(`${cwd} is not a folder.`);
-    const folder = await describeFolder(cwd);
-    return `/?dorfolder=${encodeURIComponent(JSON.stringify(folder))}`;
-  }
   if (args[0] === "new")
     return `/?dornew=${encodeURIComponent(JSON.stringify(parseNew(args.slice(1))))}`;
   if (args[0] === "path") {
@@ -60,7 +53,10 @@ async function launchRoute(args) {
     return path;
   }
   if (args.length === 2) return threadPath(args[0], args[1]);
-  return usage();
+  if (args.length > 2) return usage();
+  const cwd = NodePath.resolve(args[0] ?? ".");
+  if (!(await NodeFSP.stat(cwd).catch(() => null))?.isDirectory()) usage(`${cwd} is not a folder.`);
+  return `/?dorfolder=${encodeURIComponent(JSON.stringify(await describeFolder(cwd)))}`;
 }
 
 function describe(request) {
@@ -101,12 +97,7 @@ async function main() {
   // A pane restored with the arguments it was launched with resumes the thread it last showed.
   let route = launchPath;
   const previous = kind === "thread" && surfaceId ? await readEntry(surfaceId) : null;
-  if (
-    previous?.path &&
-    previous.path !== "/" &&
-    JSON.stringify(previous.launchArgs) === JSON.stringify(args) &&
-    !previous.path.startsWith("/draft/")
-  ) {
+  if (previous?.threadId && JSON.stringify(previous.launchArgs) === JSON.stringify(args)) {
     route = previous.path;
   }
 

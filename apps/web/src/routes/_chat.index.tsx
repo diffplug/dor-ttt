@@ -29,7 +29,7 @@ import {
   usePrimaryEnvironment,
 } from "../state/environments";
 import { expectsPrimaryEnvironment, useEnvironmentShellHasSnapshot } from "../state/shell";
-import { DorNewThreadLanding, hasDorNewThreadParam } from "../dor/DorBridge";
+import { DorNewThreadLanding, hasDorNewThreadParam } from "../dor/DorNewThreadLanding";
 
 const PRIMARY_STARTUP_TIMEOUT_MS = 5_000;
 

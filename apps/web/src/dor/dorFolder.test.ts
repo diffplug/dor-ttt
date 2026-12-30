@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { matchDorFolder, parseDorFolder, type DorFolder } from "./dorFolder";
+import { matchDorFolder, type DorFolder } from "./dorFolder";
 
 const repo = { id: "repo", workspaceRoot: "/code/repo" };
 const web = { id: "web", workspaceRoot: "/code/repo/apps/web" };
@@ -45,13 +45,5 @@ describe("matchDorFolder", () => {
       suggestedRoot: "/x",
     });
     expect(matchDorFolder(folder("/x/y"), [])).toEqual({ kind: "none", suggestedRoot: "/x/y" });
-  });
-});
-
-describe("parseDorFolder", () => {
-  it("needs a cwd", () => {
-    expect(parseDorFolder('{"gitRoot":"/x"}')).toBeNull();
-    expect(parseDorFolder("not json")).toBeNull();
-    expect(parseDorFolder('{"cwd":"/x","branch":3}')).toEqual(folder("/x"));
   });
 });

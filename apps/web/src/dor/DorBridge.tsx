@@ -12,8 +12,6 @@ import {
   waitForProject,
 } from "../state/entities";
 import { resolveThreadRouteTarget } from "../threadRoutes";
-import { parseDorFolder } from "./dorFolder";
-import { DorFolderLanding } from "./DorFolderLanding";
 import { dorControlUrl, isDorSidebar, isDorThread } from "./dorMode";
 
 /** What the sidebar asks its Tool's server to show, in a `ttt` pane. */
@@ -37,21 +35,6 @@ export type DorOpenRequest =
       readonly projectRoot: string | null;
     }
   | { readonly kind: "path"; readonly path: string };
-
-/** The search parameters a `ttt` pane reads to start a new thread: in a project, or for a folder. */
-const DOR_NEW_THREAD_PARAM = "dornew";
-const DOR_FOLDER_PARAM = "dorfolder";
-
-export function hasDorNewThreadParam(): boolean {
-  const search = new URLSearchParams(window.location.search);
-  return isDorThread && (search.has(DOR_NEW_THREAD_PARAM) || search.has(DOR_FOLDER_PARAM));
-}
-
-/** The home page of a pane opened for a new thread. */
-export function DorNewThreadLanding() {
-  const folder = parseDorFolder(new URLSearchParams(window.location.search).get(DOR_FOLDER_PARAM));
-  return folder ? <DorFolderLanding folder={folder} /> : null;
-}
 
 function postControl(path: string, body: unknown): Promise<Response> {
   return fetch(dorControlUrl(path), {
@@ -139,25 +122,12 @@ function DorSidebarBridge() {
   return null;
 }
 
-interface DorNewThread {
+export interface DorNewThread {
   readonly environmentId: string;
   readonly projectId: string;
   readonly worktreePath?: string | null;
   readonly branch?: string | null;
   readonly envMode?: DraftThreadEnvMode | null;
-}
-
-function readNewThreadParam(router: AnyRouter): DorNewThread | null {
-  const raw = new URLSearchParams(router.state.location.searchStr).get(DOR_NEW_THREAD_PARAM);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Partial<DorNewThread>;
-    return typeof parsed.environmentId === "string" && typeof parsed.projectId === "string"
-      ? (parsed as DorNewThread)
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function startNewThread(router: AnyRouter, request: DorNewThread) {
@@ -182,16 +152,6 @@ function DorThreadBridge() {
   const threadRef = target?.kind === "server" ? target.threadRef : null;
   const shell = useQuietThreadShell(threadRef);
   const title = shell?.title ?? null;
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts the thread this pane was opened for, once
-  useEffect(() => {
-    const request = readNewThreadParam(router);
-    if (request) {
-      void startNewThread(router, request).catch((error: unknown) => {
-        console.error("Could not start the new thread.", error);
-      });
-    }
-  }, [router]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the Tool server's event stream
   useEffect(() => {
