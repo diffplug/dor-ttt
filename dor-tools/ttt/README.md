@@ -3,10 +3,17 @@
 Unofficial. Not affiliated with T3 Tools, Inc. This fork splits T3 Code's own web UI into two
 Dormouse Tools, for use with a T3 Code server you already run:
 
-- **`ttt`**: the thread list, alone. Pin its Workspace as Dormouse's sidebar.
-- **`ttt-thread`**: one thread, without the list. You can start threads in it and continue them.
+- **`ttt`**: one thread, without the list. You can start threads in it and continue them.
+- **`ttt-threads`**: the thread list, alone. Pin its Workspace as Dormouse's sidebar.
 
-Picking a thread in `ttt` does not navigate the list. It opens the thread in a `ttt-thread` pane,
+`dor ttt` starts a new thread for the folder you run it in, and `dor ttt <folder>` for that folder:
+
+- **In a project**, the deepest T3 project holding the folder.
+- **In a linked git worktree** of a project's checkout, that project, with the thread in the
+  worktree on its branch.
+- **Otherwise** the pane offers to add the folder's checkout as a project, or to pick another.
+
+Picking a thread in `ttt-threads` does not navigate the list. It opens the thread in a `ttt` pane,
 in the Workspace where it fits best:
 
 1. **Already open?** If some pane shows the thread, Dormouse switches to that pane's Workspace and
@@ -16,7 +23,7 @@ in the Workspace where it fits best:
    sidebar is never chosen.
 3. **Otherwise** the active Workspace.
 
-In the chosen Workspace, the `ttt-thread` pane used most recently is switched to the thread. If the
+In the chosen Workspace, the `ttt` pane used most recently is switched to the thread. If the
 Workspace has none, a new pane opens. A new thread works the same way, so it lands in a Workspace
 that holds its project.
 
@@ -43,8 +50,8 @@ The Tool's server lends that credential only to requests under a random path sec
 own page. It refuses requests whose `Host` is not its loopback address (DNS rebinding) or whose
 `Origin` is another site. It never passes cookies either way.
 
-**Panes and the sidebar.** Each `ttt-thread` records its port, path secret and current thread in
-`~/.local/state/dor-ttt/panes/` (mode 0600). `ttt` reads that and `dor list` to place a thread,
+**Panes and the sidebar.** Each `ttt` pane records its port, path secret and current thread in
+`~/.local/state/dor-ttt/panes/` (mode 0600). `ttt-threads` reads that and `dor list` to place a thread,
 then tells a pane to switch over its own server. A pane restored by Dormouse reopens the thread it
 last showed.
 
@@ -65,13 +72,16 @@ should be the same release. The `launcher` branch says how the patchset moves to
 
 The patchset stays small so that moving it stays easy. New code goes in `apps/web/src/dor/` and
 `dor-tools/`. T3's own files get small hooks at most; today those are `main.tsx`, `appInit.tsx`,
-`AppSidebarLayout.tsx`, `routes/__root.tsx` and `routes/_chat.index.tsx`.
+`AppSidebarLayout.tsx`, `routes/__root.tsx` and `routes/_chat.index.tsx`. The web app's
+translation catalogs also carry our few strings: after a conflict there, take upstream's file and
+run `vp run i18n:generate` in `apps/web`, then put back our translations.
 
 T3 internals this code depends on, and that a release may change:
 
 - the router's routes
 - the composer draft store
-- `createNewThreadHandler`
+- `createNewThreadHandler`, and a draft's `worktree` env mode with an existing `worktreePath`
+- `projectEnvironment.create`/`update` and `localEnvironmentIdAtom`, for adding a folder's project
 - `state/entities`
 - `EventRouter`'s bootstrap navigation
 - `t3 auth session issue`/`revoke`
@@ -81,5 +91,5 @@ T3 internals this code depends on, and that a release may change:
 
 `node --test dor-tools/ttt/test/` runs the unit tests. To work against a dev T3 server rather than
 your real one, set `TTT_T3_BIN` (a `t3` that points at it), `TTT_T3_STATE_DIR` (its `userdata`),
-`TTT_REGISTRY_DIR`, and `TTT_THREAD_TOOL` (the name of a `ttt-thread` declared for it). To run a
+`TTT_REGISTRY_DIR`, and `TTT_THREAD_TOOL` (the name of a `ttt` declared for it). To run a
 checkout through the launcher, build its web app and set `TTT_CHECKOUT` to its path.

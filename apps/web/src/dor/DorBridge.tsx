@@ -12,9 +12,11 @@ import {
   waitForProject,
 } from "../state/entities";
 import { resolveThreadRouteTarget } from "../threadRoutes";
+import { parseDorFolder } from "./dorFolder";
+import { DorFolderLanding } from "./DorFolderLanding";
 import { dorControlUrl, isDorSidebar, isDorThread } from "./dorMode";
 
-/** What the sidebar asks its Tool's server to show, in a `ttt-thread` pane. */
+/** What the sidebar asks its Tool's server to show, in a `ttt` pane. */
 export type DorOpenRequest =
   | {
       readonly kind: "thread";
@@ -36,11 +38,19 @@ export type DorOpenRequest =
     }
   | { readonly kind: "path"; readonly path: string };
 
-/** The search parameter a `ttt-thread` pane reads to start a new thread. */
+/** The search parameters a `ttt` pane reads to start a new thread: in a project, or for a folder. */
 const DOR_NEW_THREAD_PARAM = "dornew";
+const DOR_FOLDER_PARAM = "dorfolder";
 
 export function hasDorNewThreadParam(): boolean {
-  return isDorThread && new URLSearchParams(window.location.search).has(DOR_NEW_THREAD_PARAM);
+  const search = new URLSearchParams(window.location.search);
+  return isDorThread && (search.has(DOR_NEW_THREAD_PARAM) || search.has(DOR_FOLDER_PARAM));
+}
+
+/** The home page of a pane opened for a new thread. */
+export function DorNewThreadLanding() {
+  const folder = parseDorFolder(new URLSearchParams(window.location.search).get(DOR_FOLDER_PARAM));
+  return folder ? <DorFolderLanding folder={folder} /> : null;
 }
 
 function postControl(path: string, body: unknown): Promise<Response> {
@@ -102,7 +112,7 @@ function sidebarOpenRequest(router: AnyRouter, location: RouteLocation): DorOpen
   return { kind: "path", path: `${location.pathname}${location.search}` };
 }
 
-/** Keeps the sidebar on its list: every navigation is sent to a `ttt-thread` pane instead. */
+/** Keeps the sidebar on its list: every navigation is sent to a `ttt` pane instead. */
 function DorSidebarBridge() {
   const router = useRouter();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the blocker lives in the router's history, outside React
@@ -150,7 +160,7 @@ function readNewThreadParam(router: AnyRouter): DorNewThread | null {
   }
 }
 
-async function startNewThread(router: AnyRouter, request: DorNewThread) {
+export async function startNewThread(router: AnyRouter, request: DorNewThread) {
   const projectRef = scopeProjectRef(
     request.environmentId as EnvironmentId,
     request.projectId as ProjectId,
