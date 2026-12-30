@@ -50,4 +50,6 @@ Moving the patches to a new T3 Code release is described in [`.claude/skills/reb
 
 ## Development
 
+New features and fixes go on the newest `upstream-v*` branch only. Older branches are never backported, so an older T3 Code release keeps the features it had when it was current.
+
 `npm test` runs the launcher's tests. To try a change to the patches, build the web app in a checkout of an `upstream-v*` branch and start the Tool with `TTT_CHECKOUT` set to that checkout's path. It then runs that build and ignores `releases.json`.
