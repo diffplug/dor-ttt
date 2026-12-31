@@ -45,6 +45,15 @@ export function announceDehydrate() {
   return tellHost("dehydrate", {});
 }
 
+// The ids a `chat` message carries; any other thread is reported as none.
+const CHAT_ID = /^[\w.:-]{1,256}$/;
+
+/** Tells the host which T3 thread this pane shows, so `dor` counts the pane as showing that chat. */
+export function reportChat(threadId) {
+  const shown = typeof threadId === "string" && CHAT_ID.test(threadId);
+  return tellHost("chat", shown ? { owner: "t3", id: threadId } : {});
+}
+
 /** Raises an alert on this Tool's pane, as any terminal program can. */
 export function notify(message) {
   const clean = String(message)

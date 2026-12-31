@@ -8,7 +8,14 @@ import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
 import { describeFolder } from "../lib/folder.mjs";
-import { announceDehydrate, announceServe, dor, inDormouse, surfaceId } from "../lib/host.mjs";
+import {
+  announceDehydrate,
+  announceServe,
+  dor,
+  inDormouse,
+  reportChat,
+  surfaceId,
+} from "../lib/host.mjs";
 import { createOpener, threadPath } from "../lib/open.mjs";
 import { readEntry, writeEntry } from "../lib/registry.mjs";
 import { startServer } from "../lib/server.mjs";
@@ -104,6 +111,8 @@ async function main() {
   const opener = kind === "sidebar" ? createOpener({ threadTool }) : null;
   let entry = null;
   let lastTitle = null;
+  // A run starts showing no chat.
+  let lastChat = null;
 
   const server = await startServer({
     kind,
@@ -129,7 +138,13 @@ async function main() {
         res.end();
         return;
       }
-      if (kind === "thread" && name === "state" && entry) {
+      if (kind === "thread" && name === "state") {
+        const threadId = typeof body?.threadId === "string" ? body.threadId : null;
+        if (threadId !== lastChat) {
+          lastChat = threadId;
+          reportChat(threadId);
+        }
+        if (!entry) return;
         entry = {
           ...entry,
           path: typeof body?.path === "string" ? body.path : entry.path,
