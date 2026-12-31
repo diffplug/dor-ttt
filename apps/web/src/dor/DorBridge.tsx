@@ -3,7 +3,13 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { useLocation, useRouter, type AnyRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { DraftId, useComposerDraftStore, type DraftThreadEnvMode } from "../composerDraftStore";
+import {
+  composerDraftHasUserContent,
+  DraftId,
+  useComposerDraftStore,
+  useComposerThreadDraft,
+  type DraftThreadEnvMode,
+} from "../composerDraftStore";
 import { createNewThreadHandler } from "../hooks/useHandleNewThread";
 import {
   readProject,
@@ -144,6 +150,9 @@ export async function startNewThread(router: AnyRouter, request: DorNewThread) {
   });
 }
 
+/** A draft id no draft has, for a page that shows no composer. */
+const NO_DRAFT = DraftId.make("dor-no-draft");
+
 /** Reports what this pane shows to its Tool's server, and follows the sidebar's requests. */
 function DorThreadBridge() {
   const router = useRouter();
@@ -152,6 +161,11 @@ function DorThreadBridge() {
   const threadRef = target?.kind === "server" ? target.threadRef : null;
   const shell = useQuietThreadShell(threadRef);
   const title = shell?.title ?? null;
+  // A prompt typed but not sent is the pane's unsaved work.
+  const draft = useComposerThreadDraft(
+    target?.kind === "server" ? target.threadRef : (target?.draftId ?? NO_DRAFT),
+  );
+  const dirty = target !== null && composerDraftHasUserContent(draft);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the Tool server's event stream
   useEffect(() => {
@@ -179,8 +193,9 @@ function DorThreadBridge() {
       environmentId: threadRef?.environmentId ?? null,
       threadId: threadRef?.threadId ?? null,
       title,
+      dirty,
     }).catch(() => undefined);
-  }, [pathname, threadRef?.environmentId, threadRef?.threadId, title]);
+  }, [pathname, threadRef?.environmentId, threadRef?.threadId, title, dirty]);
 
   return null;
 }

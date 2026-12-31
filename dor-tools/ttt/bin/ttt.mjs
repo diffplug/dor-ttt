@@ -13,7 +13,7 @@ import {
   announceServe,
   dor,
   inDormouse,
-  reportChat,
+  reportState,
   surfaceId,
 } from "../lib/host.mjs";
 import { createOpener, threadPath } from "../lib/open.mjs";
@@ -111,8 +111,8 @@ async function main() {
   const opener = kind === "sidebar" ? createOpener({ threadTool }) : null;
   let entry = null;
   let lastTitle = null;
-  // A run starts showing no chat.
-  let lastChat = null;
+  // Nothing is reported until the page says what it holds.
+  let lastState = null;
 
   const server = await startServer({
     kind,
@@ -139,10 +139,13 @@ async function main() {
         return;
       }
       if (kind === "thread" && name === "state") {
-        const threadId = typeof body?.threadId === "string" ? body.threadId : null;
-        if (threadId !== lastChat) {
-          lastChat = threadId;
-          reportChat(threadId);
+        const state = {
+          dirty: body?.dirty === true,
+          threadId: typeof body?.threadId === "string" ? body.threadId : null,
+        };
+        if (JSON.stringify(state) !== lastState) {
+          lastState = JSON.stringify(state);
+          reportState(state);
         }
         if (!entry) return;
         entry = {

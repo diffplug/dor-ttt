@@ -45,13 +45,16 @@ export function announceDehydrate() {
   return tellHost("dehydrate", {});
 }
 
-// The ids a `chat` message carries; any other thread is reported as none.
+// The ids a `state` report's `chat` carries; any other thread is reported as none.
 const CHAT_ID = /^[\w.:-]{1,256}$/;
 
-/** Tells the host which T3 thread this pane shows, so `dor` counts the pane as showing that chat. */
-export function reportChat(threadId) {
+/**
+ * Tells the host what this pane holds: `dirty` while its composer has a prompt not yet sent, and
+ * the T3 thread it shows, so `dor` counts the pane as showing that chat.
+ */
+export function reportState({ dirty, threadId }) {
   const shown = typeof threadId === "string" && CHAT_ID.test(threadId);
-  return tellHost("chat", shown ? { owner: "t3", id: threadId } : {});
+  return tellHost("state", { dirty, ...(shown ? { chat: { owner: "t3", id: threadId } } : {}) });
 }
 
 /** Raises an alert on this Tool's pane, as any terminal program can. */
