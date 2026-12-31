@@ -22,3 +22,12 @@ New features and fixes go on the newest `upstream-v*` branch only. Never backpor
 - **The `upstream-v*` branches hold T3 Code's source.** Survey, review, and clean up only the `launcher` branch and our patches: `apps/web/src/dor/`, `dor-tools/ttt/`, and our lines in T3's files. Never fix T3's own code here.
 - Never open an issue, pull request, or comment on `pingdotgg/t3code`.
 - This branch has no dependencies to update.
+
+## CI on pull requests into `upstream-v*`
+
+These branches carry T3 Code's own `CI` workflow. Its jobs ask for Blacksmith runners this repo doesn't have, so they stay queued and never finish. On a pull request into an `upstream-v*` branch, don't wait for CI:
+
+- In `tend-review`, treat the review's CI wait as off and follow **Without the CI wait** in the review skill's `references/approving.md`.
+- Anywhere else you would poll, read the checks once with `tend runtime poll-pr-checks poll <number> <sha> --no-wait`. Act on a check that has already failed, and report the rest as not run.
+
+Verify such a change locally instead, with `node --test dor-tools/ttt/test/` and `node scripts/check-changed.ts` as in `.claude/skills/rebase-upstream/SKILL.md`. Say what you ran, and say that T3's CI can't run here.
