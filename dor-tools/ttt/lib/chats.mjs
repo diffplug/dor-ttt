@@ -4,6 +4,7 @@
 import { readServerOrigin, runT3 } from "./t3.mjs";
 
 const PAGE = 100;
+const MAX_REREADS = 10;
 const MAX_ITEM_CHARS = 20_000;
 const TOOL_LINE = 200;
 const SESSION_TTL = "10m";
@@ -134,11 +135,29 @@ async function readMessages(session, threadId) {
 }
 
 /**
- * Each thread once. T3's cursor is an offset into a newest-first list, so a thread that changes
- * while this pages moves to the front, past what was read: read the front again, keep the newest.
+ * Each thread once. T3's cursor is an offset into a newest-first list, so the list shifts while this
+ * pages. A thread that changes moves to the front, past what was read: read the front again, keep the
+ * newest. A thread that leaves moves later ones up: so each page starts on the last row read, and one
+ * that starts past it is read again from earlier.
  */
 async function everyThread(session, args) {
-  const rows = await pages(session, "t3_thread_list", "threads", args);
+  const rows = [];
+  let cursor = 0;
+  let resume = false;
+  for (let rereads = 0; ;) {
+    const result = await session.call("t3_thread_list", { ...args, limit: PAGE, cursor });
+    const page = Array.isArray(result.threads) ? result.threads.filter(isRecord) : [];
+    const skipped = resume && (page.length === 0 || sortsAfter(page[0], rows.at(-1)));
+    if (skipped && rereads++ < MAX_REREADS) {
+      cursor = Math.max(0, cursor - PAGE + 1);
+      continue;
+    }
+    rows.push(...page);
+    const next = result.nextCursor;
+    if (typeof next !== "number" || next <= cursor) break;
+    resume = next - 1 > cursor;
+    cursor = resume ? next - 1 : next;
+  }
   if (rows.length > PAGE) {
     const front = await session.call("t3_thread_list", { ...args, limit: PAGE });
     if (Array.isArray(front.threads)) rows.unshift(...front.threads.filter(isRecord));
@@ -149,6 +168,14 @@ async function everyThread(session, args) {
     if (!kept || String(row.updatedAt) > String(kept.updatedAt)) newest.set(row.threadId, row);
   }
   return [...newest.values()];
+}
+
+/** Whether T3's thread list puts `a` after `b`: newest first, then by id descending. */
+function sortsAfter(a, b) {
+  const order =
+    String(b.updatedAt).localeCompare(String(a.updatedAt)) ||
+    String(b.threadId).localeCompare(String(a.threadId));
+  return order > 0;
 }
 
 /** Every page of a cursor-paged list tool's `field`. */

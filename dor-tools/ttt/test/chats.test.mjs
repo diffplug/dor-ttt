@@ -90,7 +90,7 @@ NodeTest.test(
       t3_project_list: () => ({ projects: [], nextCursor: null }),
       t3_thread_list: ({ cursor = 0, limit }) => {
         // A turn ends in t120 between the first page and the second, so every later row moves down.
-        if (cursor === 100 && threads[0].threadId !== "t120") {
+        if (cursor > 0 && threads[0].threadId !== "t120") {
           threads.unshift({ ...threads.splice(120, 1)[0], updatedAt: at(200) });
         }
         const end = cursor + limit;
@@ -110,6 +110,38 @@ NodeTest.test(
     NodeAssert.equal(chats.find((chat) => chat.id === "t120").updated, at(200));
   },
 );
+
+for (const gone of ["t10", "t198"]) {
+  NodeTest.test(`list keeps every thread when ${gone} leaves the list while it pages`, async () => {
+    const at = (minute) => new Date(Date.UTC(2026, 11, 17, 12, minute)).toISOString();
+    const threads = Array.from({ length: 250 }, (_, i) => ({
+      threadId: `t${i}`,
+      updatedAt: at(250 - i),
+    }));
+    const tools = {
+      t3_environment_read: () => ({ environmentId: "env-1" }),
+      t3_project_list: () => ({ projects: [], nextCursor: null }),
+      t3_thread_list: ({ cursor = 0, limit }) => {
+        // It is archived while the third page is read, past the front that is read again.
+        const index = threads.findIndex((thread) => thread.threadId === gone);
+        if (cursor > 150 && index >= 0) threads.splice(index, 1);
+        const end = cursor + limit;
+        return {
+          threads: threads.slice(cursor, end),
+          nextCursor: end < threads.length ? end : null,
+        };
+      },
+    };
+    const connect = async () => ({
+      call: async (tool, args) => tools[tool](args),
+      close: async () => undefined,
+    });
+    const { chats } = await answerChatRequest('{"v":1,"verb":"list"}', connect);
+    const ids = new Set(chats.map((chat) => chat.id));
+    NodeAssert.equal(ids.size, chats.length);
+    for (const thread of threads) NodeAssert.ok(ids.has(thread.threadId), thread.threadId);
+  });
+}
 
 NodeTest.test("list answers T3's threads as chats, each opening its ttt pane", async () => {
   const t3 = fakeT3();
