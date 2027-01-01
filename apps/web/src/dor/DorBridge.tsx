@@ -4,10 +4,9 @@ import { useLocation, useRouter, type AnyRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import {
-  composerDraftHasUserContent,
   DraftId,
   useComposerDraftStore,
-  useComposerThreadDraft,
+  useHasUnsentDraft,
   type DraftThreadEnvMode,
 } from "../composerDraftStore";
 import { createNewThreadHandler } from "../hooks/useHandleNewThread";
@@ -150,9 +149,6 @@ export async function startNewThread(router: AnyRouter, request: DorNewThread) {
   });
 }
 
-/** A draft id no draft has, for a page that shows no composer. */
-const NO_DRAFT = DraftId.make("dor-no-draft");
-
 /** Reports what this pane shows to its Tool's server, and follows the sidebar's requests. */
 function DorThreadBridge() {
   const router = useRouter();
@@ -161,11 +157,8 @@ function DorThreadBridge() {
   const threadRef = target?.kind === "server" ? target.threadRef : null;
   const shell = useQuietThreadShell(threadRef);
   const title = shell?.title ?? null;
-  // A prompt typed but not sent is the pane's unsaved work.
-  const draft = useComposerThreadDraft(
-    target?.kind === "server" ? target.threadRef : (target?.draftId ?? NO_DRAFT),
-  );
-  const dirty = target !== null && composerDraftHasUserContent(draft);
+  // A prompt typed but not sent, on any thread this pane has shown, is its unsaved work.
+  const dirty = useHasUnsentDraft();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the Tool server's event stream
   useEffect(() => {
