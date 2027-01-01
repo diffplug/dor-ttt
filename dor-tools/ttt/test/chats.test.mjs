@@ -53,6 +53,9 @@ function fakeT3({ items = [] } = {}) {
     },
     t3_environment_read: () => ({ environmentId: "env-1" }),
     t3_thread_transfer: (args) => {
+      if (!threads.some((row) => row.threadId === args.threadId)) {
+        throw new T3ToolError("thread_not_found", "no such thread");
+      }
       threads.push(thread(`fork-of-${args.threadId}`, "2026-12-17T12:06:00.000Z"));
       return { targetThreadId: `fork-of-${args.threadId}` };
     },
@@ -73,6 +76,40 @@ function fakeT3({ items = [] } = {}) {
 }
 
 const ask = (t3, request) => answerChatRequest(JSON.stringify({ v: 1, ...request }), t3.connect);
+
+NodeTest.test(
+  "list keeps each thread once when one moves to the front while it pages",
+  async () => {
+    const at = (minute) => new Date(Date.UTC(2026, 11, 17, 12, minute)).toISOString();
+    const threads = Array.from({ length: 150 }, (_, i) => ({
+      threadId: `t${i}`,
+      updatedAt: at(150 - i),
+    }));
+    const tools = {
+      t3_environment_read: () => ({ environmentId: "env-1" }),
+      t3_project_list: () => ({ projects: [], nextCursor: null }),
+      t3_thread_list: ({ cursor = 0, limit }) => {
+        // A turn ends in t120 between the first page and the second, so every later row moves down.
+        if (cursor === 100 && threads[0].threadId !== "t120") {
+          threads.unshift({ ...threads.splice(120, 1)[0], updatedAt: at(200) });
+        }
+        const end = cursor + limit;
+        return {
+          threads: threads.slice(cursor, end),
+          nextCursor: end < threads.length ? end : null,
+        };
+      },
+    };
+    const connect = async () => ({
+      call: async (tool, args) => tools[tool](args),
+      close: async () => undefined,
+    });
+    const { chats } = await answerChatRequest('{"v":1,"verb":"list"}', connect);
+    NodeAssert.equal(chats.length, 150);
+    NodeAssert.equal(new Set(chats.map((chat) => chat.id)).size, 150);
+    NodeAssert.equal(chats.find((chat) => chat.id === "t120").updated, at(200));
+  },
+);
 
 NodeTest.test("list answers T3's threads as chats, each opening its ttt pane", async () => {
   const t3 = fakeT3();
@@ -133,6 +170,7 @@ NodeTest.test(
     const t3 = fakeT3();
     NodeAssert.deepEqual(await ask(t3, { verb: "show", id: "missing" }), { v: 1, chat: null });
     NodeAssert.equal((await ask(t3, { verb: "read", id: "missing" })).error.code, "not_found");
+    NodeAssert.equal((await ask(t3, { verb: "fork", id: "missing" })).error.code, "not_found");
     const forked = await ask(t3, { verb: "fork", id: "mcp:new" });
     NodeAssert.deepEqual(forked.chat.open, ["env-1", "fork-of-mcp:new"]);
     NodeAssert.deepEqual(

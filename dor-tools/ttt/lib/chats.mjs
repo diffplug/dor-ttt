@@ -70,18 +70,21 @@ async function answer(request, connect) {
     if (request.verb === "list") {
       const [roots, threads] = await Promise.all([
         projectRoots(session),
-        pages(session, "t3_thread_list", "threads", {
-          allProjects: true,
-          includeSubagents: request.all === true,
-        }),
+        everyThread(session, { allProjects: true, includeSubagents: request.all === true }),
       ]);
       return { chats: threads.map((thread) => chat(thread, roots)) };
     }
     const id =
       request.verb === "fork"
-        ? await session
-            .call("t3_thread_transfer", { action: "fork", threadId: request.id })
-            .then((forked) => forked.targetThreadId)
+        ? await session.call("t3_thread_transfer", { action: "fork", threadId: request.id }).then(
+            (forked) => forked.targetThreadId,
+            (error) => {
+              if (error instanceof T3ToolError && error.code === "thread_not_found") {
+                throw new ChatError("not_found", `T3 Code has no thread ${request.id}`);
+              }
+              throw error;
+            },
+          )
         : request.id;
     if (typeof id !== "string")
       throw new Error(`T3 Code did not say where the fork of ${request.id} is`);
@@ -128,6 +131,24 @@ async function readMessages(session, threadId) {
     before = earlier;
   }
   return pagesRead.flat();
+}
+
+/**
+ * Each thread once. T3's cursor is an offset into a newest-first list, so a thread that changes
+ * while this pages moves to the front, past what was read: read the front again, keep the newest.
+ */
+async function everyThread(session, args) {
+  const rows = await pages(session, "t3_thread_list", "threads", args);
+  if (rows.length > PAGE) {
+    const front = await session.call("t3_thread_list", { ...args, limit: PAGE });
+    if (Array.isArray(front.threads)) rows.unshift(...front.threads.filter(isRecord));
+  }
+  const newest = new Map();
+  for (const row of rows) {
+    const kept = newest.get(row.threadId);
+    if (!kept || String(row.updatedAt) > String(kept.updatedAt)) newest.set(row.threadId, row);
+  }
+  return [...newest.values()];
 }
 
 /** Every page of a cursor-paged list tool's `field`. */
