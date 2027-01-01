@@ -55,14 +55,16 @@ own page. It refuses requests whose `Host` is not its loopback address (DNS rebi
 then tells a pane to switch over its own server. A pane restored by Dormouse reopens the thread it
 last showed.
 Each pane also tells Dormouse, with OSC 367's `state`, which thread it shows, so `dor list` and
-`dor chat` count the pane as showing `chat:t3_<thread>`, and whether its composer holds a prompt not
-yet sent, which Dormouse marks as unsaved and asks about before closing the pane. The sidebar
-reports neither.
+`dor chat` count the pane as showing `chat:t3_<thread>`, and whether a draft holds what the saved
+storage cannot (a picture not stored yet, or a file not uploaded), which Dormouse marks as unsaved
+and asks about before closing the pane. The sidebar reports neither.
 
 ## Limits
 
-- Each pane is a separate copy of the web app with its own connection and its own browser storage.
-  Drafts, UI settings and the composer's model choice are not shared between panes.
+- Each pane is a separate copy of the web app with its own connection. Every pane shares one
+  `localStorage`, kept on disk beside the pane registry (`storage/`), so drafts and settings
+  survive closing a pane, restarting it, or Dormouse framing it again. Panes are like tabs of one
+  browser: a change another pane makes arrives as a `storage` event.
 - Threads cannot be dragged from one pane into another.
 - Desktop-only features of T3 Code (Electron window actions, the in-app browser) are not available.
 - Pane state (current thread, title) is only reported while the pane's page is running.

@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import {
   DraftId,
   useComposerDraftStore,
-  useHasUnsentDraft,
+  useHasUnsavedDraftContent,
   type DraftThreadEnvMode,
 } from "../composerDraftStore";
 import { createNewThreadHandler } from "../hooks/useHandleNewThread";
@@ -157,8 +157,8 @@ function DorThreadBridge() {
   const threadRef = target?.kind === "server" ? target.threadRef : null;
   const shell = useQuietThreadShell(threadRef);
   const title = shell?.title ?? null;
-  // A prompt typed but not sent, on any thread this pane has shown, is its unsaved work.
-  const dirty = useHasUnsentDraft();
+  // Drafts are saved with the page's storage; only what that storage cannot hold is unsaved.
+  const dirty = useHasUnsavedDraftContent();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the Tool server's event stream
   useEffect(() => {

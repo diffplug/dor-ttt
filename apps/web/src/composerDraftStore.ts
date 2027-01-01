@@ -5248,9 +5248,15 @@ useComposerDraftStore.subscribe((next, previous) => {
   }
 });
 
-/** Whether any draft in this tab holds a prompt or attachments not yet sent. */
-export function useHasUnsentDraft(): boolean {
-  return useUnsentDraftKeysStore((state) => state.keys.size > 0);
+/** Whether a draft holds what a reload loses: a picture not stored yet, or a file not uploaded. */
+export function useHasUnsavedDraftContent(): boolean {
+  return useComposerDraftStore((state) =>
+    Object.values(state.draftsByThreadKey).some(
+      (draft) =>
+        draft.nonPersistedImageIds.length > 0 ||
+        draft.files.some((file) => file.file !== null && file.uploadedAttachmentId === undefined),
+    ),
+  );
 }
 
 export function useThreadHasUnsentDraft(threadRef: ScopedThreadRef | null): boolean {

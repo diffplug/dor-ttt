@@ -19,9 +19,11 @@ import {
 import { createOpener, threadPath } from "../lib/open.mjs";
 import { readEntry, writeEntry } from "../lib/registry.mjs";
 import { startServer } from "../lib/server.mjs";
+import { openPageStorage } from "../lib/storage.mjs";
 import { createT3Link } from "../lib/t3.mjs";
 
 const here = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
+const STOP_GRACE_MS = 500;
 const distDir = NodePath.resolve(
   process.env.TTT_WEB_DIST || NodePath.resolve(here, "../../../apps/web/dist"),
 );
@@ -114,10 +116,12 @@ async function main() {
   // Nothing is reported until the page says what it holds.
   let lastState = null;
 
+  const storage = await openPageStorage();
   const server = await startServer({
     kind,
     distDir,
     t3,
+    storage,
     control: async (name, body, res) => {
       if (kind === "sidebar" && name === "open") {
         console.log(`Open ${describe(body)}`);
@@ -200,10 +204,13 @@ async function main() {
   const stop = async () => {
     if (stopping) return;
     stopping = true;
-    // The arguments and the registry restore this run; it keeps no other state.
+    // The arguments and the registry restore this run; its pages' storage is on disk.
     announceDehydrate();
     t3.close();
+    // A closing pane's page flushes its last saves as it goes, which may land just after this.
+    await new Promise((resolve) => setTimeout(resolve, STOP_GRACE_MS));
     server.close();
+    await storage.settled();
     process.exit(0);
   };
   process.on("SIGINT", stop);

@@ -9,6 +9,8 @@ import * as NodeHttp from "node:http";
 import * as NodeHttps from "node:https";
 import * as NodePath from "node:path";
 
+import { storageScript } from "./storage.mjs";
+
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -69,8 +71,14 @@ function sameSecret(a, b) {
   return left.length === right.length && NodeCrypto.timingSafeEqual(left, right);
 }
 
-/** `control(name, body, res)` answers the page's posts to `<prefix>/~ttt/<name>`. */
-export async function startServer({ kind, distDir, t3, control }) {
+// A page's storage holds its drafts, pictures included, so it may be far larger than a control post.
+const STORAGE_BODY_LIMIT = 32 * 1024 * 1024;
+
+/**
+ * `control(name, body, res)` answers the page's posts to `<prefix>/~ttt/<name>`. With `storage`
+ * (`openPageStorage`), every page starts from, and saves its localStorage to, that one store.
+ */
+export async function startServer({ kind, distDir, t3, control, storage = null }) {
   const cap = newCapability();
   const prefix = `/__ttt/${kind}/${cap}`;
   const sseClients = new Set();
@@ -135,6 +143,20 @@ export async function startServer({ kind, distDir, t3, control }) {
     });
     if (method === "HEAD") return res.end();
     NodeFS.createReadStream(file).pipe(res);
+  }
+
+  /** The app's page, with the storage script ahead of the app's own, which read localStorage. */
+  async function sendIndex(res, file, method) {
+    const html = await NodeFSP.readFile(file, "utf8");
+    const tag = `<script src="${prefix}/~ttt/storage.js"></script>`;
+    const head = html.match(/<head[^>]*>/i);
+    const page = head ? html.replace(head[0], `${head[0]}${tag}`) : `${tag}${html}`;
+    res.writeHead(200, {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+    });
+    res.end(method === "HEAD" ? undefined : page);
   }
 
   function sendText(res, status, text) {
@@ -208,12 +230,12 @@ export async function startServer({ kind, distDir, t3, control }) {
     req.pipe(upstream);
   }
 
-  async function readJson(req) {
+  async function readJson(req, limit = 64 * 1024) {
     const chunks = [];
     let size = 0;
     for await (const chunk of req) {
       size += chunk.length;
-      if (size > 64 * 1024) throw new Error("Body too large.");
+      if (size > limit) throw new Error("Body too large.");
       chunks.push(chunk);
     }
     return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null;
@@ -238,16 +260,31 @@ export async function startServer({ kind, distDir, t3, control }) {
           req.on("close", () => sseClients.delete(res));
           return;
         }
+        if (storage && route.path === "storage.js" && req.method === "GET") {
+          const script = storageScript(`${prefix}/~ttt/`, await storage.snapshot());
+          res.writeHead(200, {
+            "content-type": "text/javascript; charset=utf-8",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+          });
+          return res.end(script);
+        }
         if (req.method !== "POST") return sendText(res, 405, "POST only.");
         // A JSON body from a page means a CORS preflight for any foreign caller, on top of the guard.
         if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) {
           return sendText(res, 415, "JSON only.");
         }
+        const saving = storage !== null && route.path === "storage";
         let body;
         try {
-          body = await readJson(req);
+          body = await readJson(req, saving ? STORAGE_BODY_LIMIT : undefined);
         } catch (error) {
           return sendText(res, 400, error.message);
+        }
+        if (saving) {
+          if (!storage.apply(body)) return sendText(res, 400, "Not a storage change.");
+          res.writeHead(204);
+          return res.end();
         }
         try {
           await control(route.path, body, res);
@@ -271,7 +308,8 @@ export async function startServer({ kind, distDir, t3, control }) {
         if (file && route.path !== "/index.html") return sendFile(res, file, req.method);
         const index = await distFile("/index.html");
         if (!index) return sendText(res, 500, `The web app is not built: ${distDir}`);
-        return sendFile(res, index, req.method);
+        if (!storage) return sendFile(res, index, req.method);
+        return sendIndex(res, index, req.method);
       }
       case "plain": {
         const file =
@@ -362,18 +400,22 @@ export async function startServer({ kind, distDir, t3, control }) {
   }, 25_000);
   heartbeat.unref();
 
+  const broadcast = (event, data) => {
+    const message = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    for (const client of sseClients) client.write(message);
+    return sseClients.size;
+  };
+  const unwatch = storage?.watch((key, value) => broadcast("storage", { key, value })) ?? null;
+
   return {
     port,
     cap,
     prefix,
     /** Sends an event to every page of this run. */
-    broadcast(event, data) {
-      const message = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-      for (const client of sseClients) client.write(message);
-      return sseClients.size;
-    },
+    broadcast,
     close() {
       clearInterval(heartbeat);
+      unwatch?.();
       for (const client of sseClients) client.end();
       server.closeAllConnections?.();
       server.close();
