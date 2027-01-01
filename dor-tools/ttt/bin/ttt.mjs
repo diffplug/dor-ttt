@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// T3 Code as Dor Tools (see ../README.md): `sidebar` is the thread list, `pane` one thread.
-// `pane` takes nothing or a folder (a new thread for the working directory, or that folder),
-// `<environment> <thread>`, `path <path>`, or
+// T3 Code as Dor Tools (see ../README.md): `sidebar` is the thread list, `chats` answers a host's
+// chat request, and `pane` is one thread, for nothing or a folder (a new thread for the working
+// directory, or that folder), `<environment> <thread>`, `path <path>`, or
 // `new <environment> <project> [--worktree <path>] [--branch <name>] [--env-mode local|worktree]`.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
+import { answerChatRequest } from "../lib/chats.mjs";
 import { describeFolder } from "../lib/folder.mjs";
 import {
   announceDehydrate,
@@ -32,7 +33,7 @@ const threadTool = process.env.TTT_THREAD_TOOL || "ttt";
 function usage(message) {
   if (message) console.error(message);
   console.error(
-    "usage: ttt.mjs sidebar | ttt.mjs pane [<folder> | <environment> <thread> | new <environment> <project> [options] | path <path>]",
+    "usage: ttt.mjs sidebar | ttt.mjs chats | ttt.mjs pane [<folder> | <environment> <thread> | new <environment> <project> [options] | path <path>]",
   );
   process.exit(2);
 }
@@ -89,8 +90,16 @@ async function waitForT3(t3) {
   }
 }
 
+/** `chats`: one chat request on stdin, its reply on stdout (dor-tools' PROTOCOL.md -> Chat owners). */
+async function answerChats() {
+  let input = "";
+  for await (const chunk of process.stdin) input += chunk;
+  process.stdout.write(`${JSON.stringify(await answerChatRequest(input))}\n`);
+}
+
 async function main() {
   const [kindArg, ...args] = process.argv.slice(2);
+  if (kindArg === "chats") return answerChats();
   const kind = kindArg === "sidebar" ? "sidebar" : kindArg === "pane" ? "thread" : usage();
   if (kind === "sidebar" && args.length > 0) usage("sidebar takes no arguments.");
 

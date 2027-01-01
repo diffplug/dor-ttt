@@ -20,7 +20,7 @@ export function t3StateDir() {
   return process.env.TTT_T3_STATE_DIR || NodePath.join(NodeOS.homedir(), ".t3", "userdata");
 }
 
-function runT3(args, timeoutMs = 30_000) {
+export function runT3(args, timeoutMs = 30_000) {
   return new Promise((resolve, reject) => {
     NodeChildProcess.execFile(
       t3Bin(),
