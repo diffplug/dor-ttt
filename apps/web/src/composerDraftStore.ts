@@ -5248,6 +5248,11 @@ useComposerDraftStore.subscribe((next, previous) => {
   }
 });
 
+/** Whether any draft in this tab holds a prompt or attachments not yet sent. */
+export function useHasUnsentDraft(): boolean {
+  return useUnsentDraftKeysStore((state) => state.keys.size > 0);
+}
+
 export function useThreadHasUnsentDraft(threadRef: ScopedThreadRef | null): boolean {
   const key = threadRef === null ? null : scopedThreadKey(threadRef);
   return useUnsentDraftKeysStore((state) => (key === null ? false : state.keys.has(key)));

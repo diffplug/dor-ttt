@@ -54,6 +54,10 @@ own page. It refuses requests whose `Host` is not its loopback address (DNS rebi
 `~/.local/state/dor-ttt/panes/` (mode 0600). `ttt-threads` reads that and `dor list` to place a thread,
 then tells a pane to switch over its own server. A pane restored by Dormouse reopens the thread it
 last showed.
+Each pane also tells Dormouse, with OSC 367's `state`, which thread it shows, so `dor list` and
+`dor chat` count the pane as showing `chat:t3_<thread>`, and whether its composer holds a prompt not
+yet sent, which Dormouse marks as unsaved and asks about before closing the pane. The sidebar
+reports neither.
 
 ## Limits
 

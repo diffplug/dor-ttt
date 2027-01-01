@@ -3,7 +3,12 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { useLocation, useRouter, type AnyRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { DraftId, useComposerDraftStore, type DraftThreadEnvMode } from "../composerDraftStore";
+import {
+  DraftId,
+  useComposerDraftStore,
+  useHasUnsentDraft,
+  type DraftThreadEnvMode,
+} from "../composerDraftStore";
 import { createNewThreadHandler } from "../hooks/useHandleNewThread";
 import {
   readProject,
@@ -152,6 +157,8 @@ function DorThreadBridge() {
   const threadRef = target?.kind === "server" ? target.threadRef : null;
   const shell = useQuietThreadShell(threadRef);
   const title = shell?.title ?? null;
+  // A prompt typed but not sent, on any thread this pane has shown, is its unsaved work.
+  const dirty = useHasUnsentDraft();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the Tool server's event stream
   useEffect(() => {
@@ -179,8 +186,9 @@ function DorThreadBridge() {
       environmentId: threadRef?.environmentId ?? null,
       threadId: threadRef?.threadId ?? null,
       title,
+      dirty,
     }).catch(() => undefined);
-  }, [pathname, threadRef?.environmentId, threadRef?.threadId, title]);
+  }, [pathname, threadRef?.environmentId, threadRef?.threadId, title, dirty]);
 
   return null;
 }

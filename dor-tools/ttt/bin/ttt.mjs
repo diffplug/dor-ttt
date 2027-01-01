@@ -8,7 +8,14 @@ import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
 import { describeFolder } from "../lib/folder.mjs";
-import { announceDehydrate, announceServe, dor, inDormouse, surfaceId } from "../lib/host.mjs";
+import {
+  announceDehydrate,
+  announceServe,
+  dor,
+  inDormouse,
+  reportState,
+  surfaceId,
+} from "../lib/host.mjs";
 import { createOpener, threadPath } from "../lib/open.mjs";
 import { readEntry, writeEntry } from "../lib/registry.mjs";
 import { startServer } from "../lib/server.mjs";
@@ -104,6 +111,8 @@ async function main() {
   const opener = kind === "sidebar" ? createOpener({ threadTool }) : null;
   let entry = null;
   let lastTitle = null;
+  // Nothing is reported until the page says what it holds.
+  let lastState = null;
 
   const server = await startServer({
     kind,
@@ -129,7 +138,16 @@ async function main() {
         res.end();
         return;
       }
-      if (kind === "thread" && name === "state" && entry) {
+      if (kind === "thread" && name === "state") {
+        const state = {
+          dirty: body?.dirty === true,
+          threadId: typeof body?.threadId === "string" ? body.threadId : null,
+        };
+        if (JSON.stringify(state) !== lastState) {
+          lastState = JSON.stringify(state);
+          reportState(state);
+        }
+        if (!entry) return;
         entry = {
           ...entry,
           path: typeof body?.path === "string" ? body.path : entry.path,
