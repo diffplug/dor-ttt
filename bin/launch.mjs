@@ -55,7 +55,8 @@ async function chatsFolder() {
     JSON.parse(await fs.readFile(new URL("../releases.json", import.meta.url), "utf8")),
   );
   const release = pickRelease(releases, running.version);
-  const built = await findBuilt([release, ...releases.filter((other) => other !== release)]);
+  // Newest first, so from `release` on: never a build made for a newer T3 than the one running.
+  const built = await findBuilt(releases.slice(releases.indexOf(release)));
   return (
     built?.folder ?? {
       unavailable: `dor-ttt has not built T3 Code ${release.version} yet; open a ttt pane once to build it`,
