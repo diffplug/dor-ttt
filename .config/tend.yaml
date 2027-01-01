@@ -12,6 +12,11 @@ setup:
       version: 12.26.0
 
 workflows:
+  review:
+    # Pull requests into `upstream-v*` carry T3 Code's `CI`, whose Blacksmith jobs never get a
+    # runner here. Their reviews read `.claude/` from that branch, where `running-tend` doesn't
+    # exist, so the wait is turned off here, for every review.
+    await_ci: false
   weekly:
     # After the Sunday 15:00 UTC reset of the org's weekly Claude quota.
     cron: "17 15 * * 0"

@@ -96,6 +96,7 @@ jobs:
         with:
           github_token: ${{ secrets.TEND_BOT_TOKEN }}
           merge: restricted
+          await_ci: "false"
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           model: opus
