@@ -25,7 +25,7 @@ tools:
     from: /absolute/path/to/dor-ttt
 ```
 
-Open `ttt-threads` with `dor tool --global ttt-threads` and pin its Workspace as the sidebar. `git pull` in the clone brings support for newer T3 Code releases.
+Open `ttt-threads` with `dor tool --global ttt-threads` and pin its Workspace as the sidebar. `ttt` also makes T3 Code's threads chats that `dor chat` lists, reads, opens and forks beside Claude Code's and Codex's, as `chat:t3_<thread>`. `git pull` in the clone brings support for newer T3 Code releases.
 
 ## Which version runs
 
