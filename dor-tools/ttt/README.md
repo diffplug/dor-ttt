@@ -65,7 +65,6 @@ and asks about before closing the pane. The sidebar reports neither.
   `localStorage`, kept on disk beside the pane registry (`storage/`), so drafts and settings
   survive closing a pane, restarting it, or Dormouse framing it again. Panes are like tabs of one
   browser: a change another pane makes arrives as a `storage` event.
-  Drafts, UI settings and the composer's model choice are not shared between panes.
 - Threads cannot be dragged from one pane into another.
 - Desktop-only features of T3 Code (Electron window actions, the in-app browser) are not available.
 - Pane state (current thread, title) is only reported while the pane's page is running.

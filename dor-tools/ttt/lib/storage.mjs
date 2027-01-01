@@ -124,10 +124,18 @@ export function storageScript(base, saved) {
   }
   const page = crypto.randomUUID();
   let seq = 0;
+  // keepalive lets a write made while the pane closes finish, but browsers reject one that would
+  // take the page's keepalive bodies in flight past 64 KiB, so a write sent past that goes without.
+  const encoder = new TextEncoder();
+  let inFlight = 0;
   const send = (changes) => {
     const body = JSON.stringify({ page, changes: changes.map(([key, value]) => ({ key, value, seq: seq++ })) });
-    // keepalive lets a write made while the pane closes finish; browsers cap it at 64 KiB.
-    fetch(base + "storage", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: body.length < 60000 }).catch(() => {});
+    const size = encoder.encode(body).byteLength;
+    const keepalive = inFlight + size <= 60000;
+    if (keepalive) inFlight += size;
+    fetch(base + "storage", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive })
+      .catch(() => {})
+      .finally(() => { if (keepalive) inFlight -= size; });
   };
   proto.setItem = function (key, value) {
     setItem.call(this, key, value);

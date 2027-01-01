@@ -191,9 +191,11 @@ function runScript(saved) {
     },
     crypto: { randomUUID: () => "page-1" },
     location: { href: "http://127.0.0.1:9/cap/" },
-    fetch: async (url, init) => {
-      sent.push({ url, ...JSON.parse(init.body), keepalive: init.keepalive });
-    },
+    TextEncoder,
+    fetch: (url, init) =>
+      new Promise((resolve) => {
+        sent.push({ url, ...JSON.parse(init.body), keepalive: init.keepalive, settle: resolve });
+      }),
   });
   return { localStorage, sessionStorage, sent, listeners, window, stream: streams[0] };
 }
@@ -252,3 +254,16 @@ NodeTest.test(
     NodeAssert.equal(flushed, 1, "a removed frame still flushes the app's pending saves");
   },
 );
+
+NodeTest.test("keepalive goes only to writes that fit the page's 64 KiB in flight", async () => {
+  const page = runScript({});
+  const keepalive = () => page.sent.map((write) => write.keepalive);
+  // 20,000 characters, but 40,000 bytes once encoded.
+  page.localStorage.setItem("a", "é".repeat(20000));
+  page.localStorage.setItem("b", "é".repeat(20000));
+  NodeAssert.deepEqual(keepalive(), [true, false], "the second would pass 64 KiB in bytes");
+  page.sent[0].settle();
+  await new Promise(setImmediate);
+  page.localStorage.setItem("c", "é".repeat(20000));
+  NodeAssert.deepEqual(keepalive(), [true, false, true], "a finished write frees its share");
+});
