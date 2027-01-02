@@ -55,13 +55,16 @@ async function chatsFolder() {
     JSON.parse(await fs.readFile(new URL("../releases.json", import.meta.url), "utf8")),
   );
   const release = pickRelease(releases, running.version);
-  // Newest first, so from `release` on: never a build made for a newer T3 than the one running.
-  const built = await findBuilt(releases.slice(releases.indexOf(release)));
-  return (
-    built?.folder ?? {
-      unavailable: `dor-ttt has not built T3 Code ${release.version} yet; open a ttt pane once to build it`,
-    }
-  );
+  // Newest first, so from `release` on: never a build made for a newer T3 than the one running, and
+  // only one that answers `chats`.
+  const from = releases.slice(releases.indexOf(release));
+  const built = await findBuilt(from, undefined, path.join("dor-tools", "ttt", "lib", "chats.mjs"));
+  if (built) return built.folder;
+  return {
+    unavailable: (await findBuilt(from))
+      ? `dor-ttt's build for T3 Code ${release.version} predates dor chat; update T3 Code`
+      : `dor-ttt has not built T3 Code ${release.version} yet; open a ttt pane once to build it`,
+  };
 }
 
 // The build's scripts are third-party code, so they never see the key that speaks for this pane.
