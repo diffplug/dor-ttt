@@ -13,6 +13,8 @@ tools:
     chats:
       owner: t3
       run: [node, $HERE/bin/launch.mjs, chats]
+      # The marks T3 Code's Claude and Codex sessions record, so `dor chat` lists each as T3's alone.
+      sessions: { claude: t3-code, codex: T3 Code }
 
   # T3 Code's thread list. Pin its workspace as the sidebar; a thread you pick opens in a
   # ttt pane in the workspace that fits it.
