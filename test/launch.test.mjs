@@ -32,9 +32,13 @@ test("chats answers at once: unavailable while T3 is down or unbuilt, else the b
     assert.match(chats(home).error.message, new RegExp(`has not built T3 Code ${newest.replaceAll(".", "\\.")} yet`));
 
     // A build's ttt.mjs, which sees the request as its own `chats`.
-    const bin = path.join(home, "cache", "dor-ttt", releases[newest], "dor-tools", "ttt", "bin");
-    await fs.mkdir(bin, { recursive: true });
-    await fs.writeFile(path.join(bin, "ttt.mjs"), 'process.stdout.write(JSON.stringify({ v: 1, argv: process.argv.slice(2), key: process.env.DOR_TOOL_KEY ?? null }));\n');
+    const ttt = path.join(home, "cache", "dor-ttt", releases[newest], "dor-tools", "ttt");
+    await fs.mkdir(path.join(ttt, "bin"), { recursive: true });
+    await fs.writeFile(path.join(ttt, "bin", "ttt.mjs"), 'process.stdout.write(JSON.stringify({ v: 1, argv: process.argv.slice(2), key: process.env.DOR_TOOL_KEY ?? null }));\n');
+    // A build from before `chats` cannot answer one.
+    assert.match(chats(home).error.message, /predates dor chat; update T3 Code/);
+    await fs.mkdir(path.join(ttt, "lib"));
+    await fs.writeFile(path.join(ttt, "lib", "chats.mjs"), "");
     assert.deepEqual(chats(home), { v: 1, argv: ["chats"], key: null });
   } finally {
     await fs.rm(home, { recursive: true, force: true });
@@ -44,9 +48,11 @@ test("chats answers at once: unavailable while T3 is down or unbuilt, else the b
 test("chats falls back only to a build for an older T3, never a newer one", async () => {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "ttt-launch-"));
   const build = async (version) => {
-    const bin = path.join(home, "cache", "dor-ttt", releases[version], "dor-tools", "ttt", "bin");
-    await fs.mkdir(bin, { recursive: true });
-    await fs.writeFile(path.join(bin, "ttt.mjs"), `process.stdout.write(JSON.stringify({ v: 1, build: ${JSON.stringify(version)} }));\n`);
+    const ttt = path.join(home, "cache", "dor-ttt", releases[version], "dor-tools", "ttt");
+    await fs.mkdir(path.join(ttt, "bin"), { recursive: true });
+    await fs.mkdir(path.join(ttt, "lib"), { recursive: true });
+    await fs.writeFile(path.join(ttt, "bin", "ttt.mjs"), `process.stdout.write(JSON.stringify({ v: 1, build: ${JSON.stringify(version)} }));\n`);
+    await fs.writeFile(path.join(ttt, "lib", "chats.mjs"), "");
   };
   try {
     await fs.mkdir(path.join(home, "t3"));
