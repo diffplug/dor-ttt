@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 
-import { parseReleases, pickRelease, runningT3 } from "../lib/releases.mjs";
+import { parseReleases, pickRelease, readReleases, runningT3 } from "../lib/releases.mjs";
 
 const commit = (digit) => String(digit).repeat(40);
 const releases = parseReleases({ "0.1.9": commit(9), "0.1.16": commit(1), "0.1.10": commit(0) });
@@ -32,7 +32,7 @@ test("releases.json takes only stable versions and full commit ids", async () =>
   assert.throws(() => parseReleases({}), /lists no releases/);
   assert.throws(() => parseReleases({ "0.1.17": "upstream-v0.1.17" }), /full commit id/);
   assert.throws(() => parseReleases({ "0.1.17-nightly.1": commit(1) }), /not a stable version/);
-  parseReleases(JSON.parse(await fs.readFile(new URL("../releases.json", import.meta.url), "utf8")));
+  await readReleases();
 });
 
 test("a T3 server counts only while its process runs", async (t) => {

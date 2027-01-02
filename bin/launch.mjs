@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { ensureBuild, findBuilt } from "../lib/install.mjs";
-import { parseReleases, pickRelease, runningT3 } from "../lib/releases.mjs";
+import { pickRelease, readReleases, runningT3 } from "../lib/releases.mjs";
 
 async function waitForT3() {
   for (let announced = false; ; announced = true) {
@@ -21,9 +21,7 @@ async function chooseFolder() {
   // A working copy of an upstream-v* branch, built by hand, for changing the patches.
   if (process.env.TTT_CHECKOUT) return path.resolve(process.env.TTT_CHECKOUT);
 
-  const releases = parseReleases(
-    JSON.parse(await fs.readFile(new URL("../releases.json", import.meta.url), "utf8")),
-  );
+  const releases = await readReleases();
   const { version: running } = await waitForT3();
   const release = pickRelease(releases, running);
   if (running !== release.version) {
@@ -51,9 +49,7 @@ async function chatsFolder() {
   if (process.env.TTT_CHECKOUT) return path.resolve(process.env.TTT_CHECKOUT);
   const running = await runningT3();
   if (!running) return { unavailable: "T3 Code is not running" };
-  const releases = parseReleases(
-    JSON.parse(await fs.readFile(new URL("../releases.json", import.meta.url), "utf8")),
-  );
+  const releases = await readReleases();
   const release = pickRelease(releases, running.version);
   // Newest first, so from `release` on: never a build made for a newer T3 than the one running.
   const built = await findBuilt(releases.slice(releases.indexOf(release)));
