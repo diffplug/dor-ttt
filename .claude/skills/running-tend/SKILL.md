@@ -25,9 +25,8 @@ New features and fixes go on the newest `upstream-v*` branch only. Never backpor
 
 ## CI on pull requests into `upstream-v*`
 
-These branches carry T3 Code's own `CI` workflow. Its jobs ask for Blacksmith runners this repo doesn't have, so they stay queued and never finish. On a pull request into an `upstream-v*` branch, don't wait for CI:
+These branches carry T3 Code's own `CI` workflow. Its jobs ask for Blacksmith runners this repo doesn't have, so they stay queued and never finish. Reviews don't wait for CI here (`await_ci: false` in `.config/tend.yaml`). Anywhere else you would poll on a pull request into an `upstream-v*` branch, read the checks once with `tend runtime poll-pr-checks poll <number> <sha> --no-wait`. Act on a check that has already failed, and report the rest as not run.
 
-- In `tend-review`, treat the review's CI wait as off and follow **Without the CI wait** in the review skill's `references/approving.md`.
-- Anywhere else you would poll, read the checks once with `tend runtime poll-pr-checks poll <number> <sha> --no-wait`. Act on a check that has already failed, and report the rest as not run.
+A `CI` run with no jobs yet doesn't show up in the poll, which can then say green. So on these pull requests a green result never means T3's CI passed.
 
 Verify such a change locally instead. Set up as in **Check** in `.claude/skills/rebase-upstream/SKILL.md`, then run `node --test dor-tools/ttt/test/` and `node scripts/check-changed.ts origin/<base branch> --compact`. Pass the base branch: without a ref the script compares against a remote `main`, which this repo doesn't have. Say what you ran, and say that T3's CI can't run here.
