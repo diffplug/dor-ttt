@@ -6,8 +6,10 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { readReleases } from "../lib/releases.mjs";
+
 const launch = fileURLToPath(new URL("../bin/launch.mjs", import.meta.url));
-const releases = JSON.parse(await fs.readFile(new URL("../releases.json", import.meta.url), "utf8"));
+const releases = Object.fromEntries((await readReleases()).map(({ version, commit }) => [version, commit]));
 const [newest, middle, oldest] = Object.keys(releases);
 
 /** `launch.mjs chats` with a T3 state folder and a build cache, as a host runs it. */
