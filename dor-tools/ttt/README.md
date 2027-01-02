@@ -59,6 +59,8 @@ Each pane also tells Dormouse, with OSC 367's `state`, which thread it shows, so
 storage cannot (a picture not stored yet, or a file not uploaded), which Dormouse marks as unsaved
 and asks about before closing the pane. The sidebar reports neither.
 
+**Chats.** `ttt` owns T3 Code's threads as chats ([Chat owners](https://github.com/diffplug/dor-tools/blob/main/PROTOCOL.md#chat-owners)): `dor chat` runs `bin/ttt.mjs chats` with one request, and it answers through the running server's MCP endpoint with a session it borrows for that request and revokes, with operate scope only for a fork. A chat opens as `ttt <environment> <thread>`.
+
 ## Limits
 
 - Each pane is a separate copy of the web app with its own connection. Every pane shares one

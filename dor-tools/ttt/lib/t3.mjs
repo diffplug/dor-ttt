@@ -20,7 +20,7 @@ export function t3StateDir() {
   return process.env.TTT_T3_STATE_DIR || NodePath.join(NodeOS.homedir(), ".t3", "userdata");
 }
 
-function runT3(args, timeoutMs = 30_000) {
+export function runT3(args, timeoutMs = 30_000) {
   return new Promise((resolve, reject) => {
     NodeChildProcess.execFile(
       t3Bin(),
@@ -69,10 +69,21 @@ export async function readServerOrigin(stateDir = t3StateDir()) {
 
 /**
  * A bearer session that never renews itself, so it ends at its TTL if this Tool dies without
- * revoking it. A live Tool issues the next one an hour before then.
+ * revoking it. A live Tool issues the next one an hour before then. `grant` adds `--subject` and
+ * `--scope` arguments.
  */
-export async function issueSession(label) {
-  const out = await runT3(["auth", "session", "issue", "--json", "--label", label, "--ttl", "2h"]);
+export async function issueSession(label, { ttl = "2h", grant = [] } = {}) {
+  const out = await runT3([
+    "auth",
+    "session",
+    "issue",
+    "--json",
+    "--label",
+    label,
+    "--ttl",
+    ttl,
+    ...grant,
+  ]);
   const issued = JSON.parse(out);
   if (typeof issued.token !== "string" || typeof issued.sessionId !== "string") {
     throw new Error("t3 auth session issue returned no token.");

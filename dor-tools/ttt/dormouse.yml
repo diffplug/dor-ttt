@@ -9,6 +9,10 @@ tools:
   # folder argument for that folder; `<environment> <thread>` opens that thread.
   ttt:
     run: [node, $HERE/bin/ttt.mjs, pane, $ARGS]
+    # T3 Code's threads, as chats `dor chat` lists, reads, opens and forks.
+    chats:
+      owner: t3
+      run: [node, $HERE/bin/ttt.mjs, chats]
 
   # T3 Code's thread list. Pin its workspace as the sidebar; a thread you pick opens in a
   # ttt pane in the workspace that fits it.
