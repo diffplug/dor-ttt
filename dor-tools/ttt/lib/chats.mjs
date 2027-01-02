@@ -1,7 +1,7 @@
 // The `t3` chat owner: answers a host's chat request (dor-tools' PROTOCOL.md -> Chat owners) about
 // T3 Code's threads, through the running server's MCP endpoint and a session borrowed for the one
 // request. Only `fork` borrows one that can change threads.
-import { readServerOrigin, runT3 } from "./t3.mjs";
+import { issueSession, readServerOrigin, revokeSession } from "./t3.mjs";
 
 const PAGE = 100;
 const MAX_REREADS = 10;
@@ -251,25 +251,10 @@ export async function connectMcp(operate) {
   const scopes = ["orchestration:read", ...(operate ? ["orchestration:operate"] : [])].flatMap(
     (scope) => ["--scope", scope],
   );
-  const issued = JSON.parse(
-    await runT3([
-      "auth",
-      "session",
-      "issue",
-      "--json",
-      "--subject",
-      "mcp-client",
-      ...scopes,
-      "--ttl",
-      SESSION_TTL,
-      "--label",
-      "Dormouse dor chat (dor-ttt)",
-    ]),
-  );
-  if (typeof issued.sessionId !== "string" || typeof issued.token !== "string") {
-    throw new Error("t3 auth session issue returned no session");
-  }
-  const { sessionId, token } = issued;
+  const { sessionId, token } = await issueSession("Dormouse dor chat (dor-ttt)", {
+    ttl: SESSION_TTL,
+    grant: ["--subject", "mcp-client", ...scopes],
+  });
   const endpoint = new URL("/mcp", origin);
   let mcpSession = null;
   let nextId = 1;
@@ -298,7 +283,7 @@ export async function connectMcp(operate) {
       throw new Error(`T3 Code refused ${method}: ${String(reply.error.message)}`);
     return isRecord(reply.result) ? reply.result : {};
   };
-  const revoke = () => runT3(["auth", "session", "revoke", sessionId], 10_000);
+  const revoke = () => revokeSession(sessionId);
   try {
     await rpc("initialize", {
       protocolVersion: MCP_PROTOCOL,
