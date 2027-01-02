@@ -69,11 +69,14 @@ async function answer(request, connect) {
     if (typeof environment !== "string") throw new Error("T3 Code named no environment");
     const chat = (thread, roots) => threadChat(thread, roots, environment);
     if (request.verb === "list") {
-      const [roots, threads] = await Promise.all([
+      const args = { allProjects: true, includeSubagents: request.all === true };
+      // T3 lists archived threads only when asked, and they are chats a person started too.
+      const [roots, active, archived] = await Promise.all([
         projectRoots(session),
-        everyThread(session, { allProjects: true, includeSubagents: request.all === true }),
+        everyThread(session, args),
+        everyThread(session, { ...args, archived: true }),
       ]);
-      return { chats: threads.map((thread) => chat(thread, roots)) };
+      return { chats: newestOnce([...active, ...archived]).map((thread) => chat(thread, roots)) };
     }
     const id =
       request.verb === "fork"
@@ -135,10 +138,10 @@ async function readMessages(session, threadId) {
 }
 
 /**
- * Each thread once. T3's cursor is an offset into a newest-first list, so the list shifts while this
- * pages. A thread that changes moves to the front, past what was read: read the front again, keep the
- * newest. A thread that leaves moves later ones up: so each page starts on the last row read, and one
- * that starts past it is read again from earlier.
+ * Every thread's row, some more than once. T3's cursor is an offset into a newest-first list, so
+ * the list shifts while this pages. A thread that changes moves to the front, past what was read: read
+ * the front again. A thread that leaves moves later ones up: so each page starts on the last row
+ * read, and one that starts past it is read again from earlier.
  */
 async function everyThread(session, args) {
   const rows = [];
@@ -162,6 +165,11 @@ async function everyThread(session, args) {
     const front = await session.call("t3_thread_list", { ...args, limit: PAGE });
     if (Array.isArray(front.threads)) rows.unshift(...front.threads.filter(isRecord));
   }
+  return rows;
+}
+
+/** Each thread once, as its newest row says. */
+function newestOnce(rows) {
   const newest = new Map();
   for (const row of rows) {
     const kept = newest.get(row.threadId);

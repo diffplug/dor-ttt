@@ -143,6 +143,37 @@ for (const gone of ["t10", "t198"]) {
   });
 }
 
+NodeTest.test("list answers archived threads too, each once", async () => {
+  const row = (threadId, updatedAt, extra = {}) => ({ threadId, updatedAt, ...extra });
+  const tools = {
+    t3_environment_read: () => ({ environmentId: "env-1" }),
+    t3_project_list: () => ({ projects: [], nextCursor: null }),
+    // Unarchived while listing: the archived list still has it, older.
+    t3_thread_list: ({ archived }) => ({
+      threads: archived
+        ? [
+            row("old", "2026-12-01T00:00:00.000Z", { archivedAt: "2026-12-02T00:00:00.000Z" }),
+            row("back", "2026-12-03T00:00:00.000Z"),
+          ]
+        : [row("back", "2026-12-10T00:00:00.000Z"), row("new", "2026-12-09T00:00:00.000Z")],
+      nextCursor: null,
+    }),
+  };
+  const connect = async () => ({
+    call: async (tool, args) => tools[tool](args),
+    close: async () => undefined,
+  });
+  const { chats } = await answerChatRequest('{"v":1,"verb":"list"}', connect);
+  NodeAssert.deepEqual(
+    chats.map((chat) => [chat.id, chat.updated]),
+    [
+      ["back", "2026-12-10T00:00:00.000Z"],
+      ["new", "2026-12-09T00:00:00.000Z"],
+      ["old", "2026-12-01T00:00:00.000Z"],
+    ],
+  );
+});
+
 NodeTest.test("list answers T3's threads as chats, each opening its ttt pane", async () => {
   const t3 = fakeT3();
   const { chats } = await ask(t3, { verb: "list", all: false });
